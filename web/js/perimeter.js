@@ -598,11 +598,16 @@ function syncFormat() {
   $('ratioText').textContent = a <= 20 && b <= 20 ? `${a}:${b}` : r >= 1 ? `${+r.toFixed(2)}:1` : `1:${+(1 / r).toFixed(2)}`;
 }
 
-// The edge controls need about 1240 × 700; in a smaller window their layer scales down as a whole.
-let uiK = 1;
+// The controls are drawn for a 1920 × 1080 screen; on a bigger one (4K) they grow with it. The screen counts, not the window:
+// a half-screen window on 4K stays readable. The edge controls need about 1240 × 700, so a smaller window scales them down.
+// uiK = the edge layer; popK = what floats outside it (HUD, toast, tooltips, shortcuts, name field), never below 1.
+let uiK = 1, popK = 1;
 function setUiScale() {
-  uiK = Math.min(1, innerWidth / 1240, innerHeight / 700);
+  const big = Math.max(1, Math.min(screen.width / 1920, screen.height / 1080));
+  uiK = Math.min(big, innerWidth / 1240, innerHeight / 700);
+  popK = Math.max(1, uiK);
   $('ui').style.setProperty('--k', uiK);
+  document.documentElement.style.setProperty('--pop', popK);
 }
 // The frame sits in the middle of what the edge controls leave free.
 function safeRect() {
@@ -1211,8 +1216,8 @@ function renderHud() {
   if (!html) { hud.classList.remove('show'); return; }
   hud.innerHTML = html; hud.className = 'hud show ' + mode;
   if (mode === 'follow') {   // next to the cursor: the eyes are on the canvas
-    hud.style.left = clamp(mouse.x + 18, 8, innerWidth - hud.offsetWidth - 8) + 'px';
-    hud.style.top = clamp(mouse.y + 22, 8, innerHeight - 42) + 'px'; hud.style.bottom = '';
+    hud.style.left = clamp(mouse.x + 18, 8, innerWidth - hud.offsetWidth * popK - 8) + 'px';
+    hud.style.top = clamp(mouse.y + 22, 8, innerHeight - 34 * popK - 8) + 'px'; hud.style.bottom = '';
   } else {
     const bare = document.body.classList.contains('bare');
     hud.style.left = ''; hud.style.top = ''; hud.style.bottom = (bare ? 24 : innerHeight - $('drawStrip').getBoundingClientRect().top + 10) + 'px';
@@ -1312,7 +1317,7 @@ function renameUserPreset(card, id) {
   if (!p) return;
   const r = card.getBoundingClientRect(), inp = document.createElement('input');
   inp.className = 'nameEdit'; inp.value = p.name; inp.maxLength = 40;
-  inp.style.left = clamp(r.left + r.width / 2 - 80, 8, innerWidth - 168) + 'px'; inp.style.top = r.bottom + 8 + 'px';
+  inp.style.left = clamp(r.left + r.width / 2 - 80 * popK, 8, innerWidth - 160 * popK - 8) + 'px'; inp.style.top = r.bottom + 8 + 'px';
   document.body.appendChild(inp); inp.focus(); inp.select();
   let done = false;
   const finish = (keep) => {

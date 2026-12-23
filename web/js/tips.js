@@ -19,7 +19,8 @@ const targetOf = (el) => el?.closest?.('[data-tip], .helpTip') || null;
 function placeFloating(el) {
   const r = el.getBoundingClientRect(), vw = innerWidth, vh = innerHeight;
   bubble.style.left = '0px'; bubble.style.top = '0px';
-  const bw = bubble.offsetWidth, bh = bubble.offsetHeight;
+  const k = +getComputedStyle(document.documentElement).getPropertyValue('--pop') || 1;   // the page may scale its floating parts
+  const bw = bubble.offsetWidth * k, bh = bubble.offsetHeight * k;
   let side = el.dataset.tipSide === 'bottom' ? 'bottom' : 'top';
   if (side === 'top' && r.top - GAP - bh < EDGE) side = 'bottom';
   else if (side === 'bottom' && r.bottom + GAP + bh > vh - EDGE) side = 'top';
