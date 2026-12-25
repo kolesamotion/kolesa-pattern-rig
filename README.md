@@ -1,6 +1,7 @@
 # Kolesa Pattern Rig
 
 Generator of the Kolesa.kz 2026 brand pattern. Web version first, then a Figma plugin.
+Figma plugin plan (in Russian): [docs/figma-plugin-plan.md](docs/figma-plugin-plan.md).
 
 - `web/` — static web generator (no build step). Published to GitHub Pages by `.github/workflows/pages.yml`.
   Run locally: `cd web && python3 -m http.server`, open http://localhost:8000.
