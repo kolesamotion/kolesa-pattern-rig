@@ -29,6 +29,7 @@
   input[type=range] { flex: 1; accent-color: var(--brand); }
   #pad { background: var(--bg2); border: 1px dashed var(--text2); border-radius: 8px; padding: 12px; display: grid; gap: 8px; user-select: none; touch-action: none; }
   #pad.off { border-color: var(--line); } #pad.off .chip { opacity: .45; }
+  #grab { background: var(--bg2); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; display: flex; justify-content: space-between; cursor: grab; user-select: none; touch-action: none; }
   .chip { border: 1px solid var(--line); border-radius: 5px; padding: 2px 7px; background: var(--bg); }
   .chip.ok { color: var(--ok); border-color: currentColor; }
   footer { position: fixed; inset: auto 0 0 0; padding: 12px 16px; background: var(--bg); border-top: 1px solid var(--line); display: flex; gap: 8px; align-items: center; }
@@ -41,29 +42,38 @@
   <p id="target"></p>
 </section>
 <section>
-  <h2>2. Отмена на холсте <i data-r="undoCanvas"></i></h2>
-  <p>Выделите паттерн, сдвиньте слайдер. Щёлкните по пустому месту холста и нажмите <b class="mod"></b>.</p>
+  <h2>2. Отмена, автоматически <i data-r="undoSelf"></i></h2>
+  <div class="row"><button id="undoSelf">Проверить отмену</button><span id="undoSelfR"></span></div>
+</section>
+<section>
+  <h2>3. Отмена на холсте <i data-r="undoCanvas"></i></h2>
+  <p>Выделите паттерн, сдвиньте слайдер и отпустите. Щёлкните по пустому месту холста и нажмите <b class="mod"></b>. Подождите две секунды.</p>
   <div class="row"><span>Кольца</span><input type="range" id="rings" min="1" max="12" value="8" aria-label="Кольца" disabled><b id="ringsN">8</b></div>
 </section>
 <section>
-  <h2>3. Копия паттерна <i data-r="copy"></i></h2>
+  <h2>4. Копия паттерна <i data-r="copy"></i></h2>
   <p>Выделите паттерн на холсте и нажмите <b class="modD"></b>.</p>
 </section>
 <section>
-  <h2>4. Клавиши и мышь <i data-r="keys"></i></h2>
+  <h2>5. Клавиши и мышь <i data-r="keys"></i></h2>
   <p>Щёлкните по полю и нажмите по очереди всё, что в нём перечислено. Подсвеченное дошло до плагина.</p>
   <div id="pad" tabindex="0"><div class="row" id="keys"></div><div class="row" id="mouse"></div></div>
 </section>
 <section>
-  <h2>5. Файл и пипетка <i data-r="file"></i></h2>
+  <h2>6. Мышь за краем окна <i data-r="drag"></i></h2>
+  <p>Зажмите левую кнопку на полосе, уведите курсор на холст Figma и отпустите там.</p>
+  <div id="grab">Потяните отсюда <b id="grabR"></b></div>
+</section>
+<section>
+  <h2>7. Файл и пипетка <i data-r="file"></i></h2>
   <div class="row"><button id="save">Скачать SVG</button><span id="ask" hidden class="row">Файл скачался? <button data-a="да">Да</button><button data-a="нет">Нет</button></span><button id="drop">Пипетка</button><span id="dropR"></span></div>
 </section>
 <section>
-  <h2>6. Скорость обновления <i data-r="speed"></i></h2>
+  <h2>8. Скорость обновления <i data-r="speed"></i></h2>
   <div class="row"><button id="speed">Измерить</button><span id="speedR"></span></div>
 </section>
 <section>
-  <h2>7. Повторное открытие <i data-r="relaunch"></i></h2>
+  <h2>9. Повторное открытие <i data-r="relaunch"></i></h2>
   <p>Выделите паттерн, закройте плагин и нажмите «Изменить паттерн» в правой панели Figma. Отметки сохранятся.</p>
 </section>
 <footer><span id="status">Пройдите шаги и пришлите отчёт</span><button class="main" id="report">Скопировать отчёт</button></footer>
@@ -98,9 +108,12 @@ $('#rings').onchange = (e) => {
 };
 
 // ——— results ———
+// Short journal of this session: what Figma reported and in what order.
+const log = [];
+const note = (s) => { if (log[log.length - 1] !== s) log.push(s); if (log.length > 24) log.shift(); };
 function set(k, v) { if (R[k] === v) return; R[k] = v; send('save', { results: R }); draw(); }
 const KEYS = [['R', 'r'], [MOD + 'Enter', 'mod+enter'], [MOD + 'Z', 'mod+z'], [MOD + 'S', 'mod+s'], [MOD + '.', 'mod+.'], [MOD + 'C', 'copy'], [MOD + 'V', 'paste']];
-const MOUSE = [['средняя кнопка', 'middle'], ['правая кнопка', 'right'], ['колесо', 'wheel'], ['левая: протянуть за край окна', 'outside']];
+const MOUSE = [['средняя кнопка', 'middle'], ['правая кнопка', 'right'], ['колесо', 'wheel']];
 for (const [box, list] of [['#keys', KEYS], ['#mouse', MOUSE]]) for (const [label, id] of list) {
   const c = document.createElement('span'); c.className = 'chip'; c.dataset.k = id; c.textContent = label; $(box).append(c);
 }
@@ -109,14 +122,14 @@ function draw() {
   document.querySelectorAll('.chip').forEach((c) => c.classList.toggle('ok', !!R['in:' + c.dataset.k]));
   const n = ALL.filter((k) => R['in:' + k]).length;
   const show = {
-    insert: R.insert, undoCanvas: R.undoCanvas, copy: R.copy, relaunch: R.relaunch,
+    insert: R.insert, undoSelf: R.undoSelf, drag: R.drag, undoCanvas: R.undoCanvas, copy: R.copy, relaunch: R.relaunch,
     keys: n + ' из ' + ALL.length, file: R.file && 'файл: ' + R.file, speed: R.speed && 'готово',
   };
   document.querySelectorAll('[data-r]').forEach((i) => {
     const v = show[i.dataset.r]; i.textContent = v || 'ждёт';
-    i.className = !v || (i.dataset.r === 'keys' && n < ALL.length) ? '' : /нет|ошибка|расходятся/.test(v) ? 'bad' : 'ok';
+    i.className = !v || (i.dataset.r === 'keys' && n < ALL.length) ? '' : /нет|ошибка|расходятся|повторите|исчез/.test(v) ? 'bad' : 'ok';
   });
-  $('#speedR').textContent = R.speed || ''; $('#dropR').textContent = R.drop || '';
+  $('#speedR').textContent = R.speed || ''; $('#undoSelfR').textContent = R.undoSelfRaw || ''; $('#dropR').textContent = R.drop || '';
 }
 function showSel(s) {
   sel = s;
@@ -131,8 +144,8 @@ function showSel(s) {
 // ——— keyboard, mouse, focus ———
 const pad = $('#pad');
 let lastUndoKey = 0;
-addEventListener('focus', () => pad.classList.remove('off'));
-addEventListener('blur', () => { pad.classList.add('off'); set('blurEvent', 'да'); });
+addEventListener('focus', () => { note('фокус в окне'); pad.classList.remove('off'); });
+addEventListener('blur', () => { note('фокус ушёл'); pad.classList.add('off'); set('blurEvent', 'да'); });
 addEventListener('pointerdown', () => window.focus());
 addEventListener('keydown', (e) => {
   const mod = e.metaKey || e.ctrlKey, k = (mod ? 'mod+' : '') + (/^Key/.test(e.code) ? e.code.slice(3).toLowerCase() : e.key.toLowerCase());
@@ -146,10 +159,24 @@ document.addEventListener('paste', (e) => {
   if (!t) return;   // on Linux the middle button sends an empty paste
   set('in:paste', true); set('pasteSame', t === sample() ? 'да' : 'другой текст');
 });
-pad.addEventListener('pointerdown', (e) => { if (e.button === 1) { e.preventDefault(); set('in:middle', true); } if (e.button === 2) set('in:right', true); pad.setPointerCapture(e.pointerId); });
-pad.addEventListener('pointermove', (e) => { if (e.buttons & 1 && (e.clientX < 0 || e.clientY < 0 || e.clientX > innerWidth || e.clientY > innerHeight)) set('in:outside', true); });
+pad.addEventListener('pointerdown', (e) => { if (e.button === 1) { e.preventDefault(); set('in:middle', true); } if (e.button === 2) set('in:right', true); });
 pad.addEventListener('contextmenu', (e) => e.preventDefault());
 pad.addEventListener('wheel', (e) => { e.preventDefault(); set('in:wheel', true); }, { passive: false });
+
+// ——— dragging outside the window ———
+const grab = $('#grab');
+let drag = null;
+const beyond = (e) => Math.round(Math.max(-e.clientX, -e.clientY, e.clientX - innerWidth, e.clientY - innerHeight));
+grab.addEventListener('pointerdown', (e) => { if (e.button) return; grab.setPointerCapture(e.pointerId); drag = { far: -9999 }; });
+grab.addEventListener('pointermove', (e) => { if (!drag) return; drag.far = Math.max(drag.far, beyond(e)); $('#grabR').textContent = drag.far > 0 ? 'за краем на ' + drag.far + ' px' : 'внутри окна'; });
+function endDrag(how) {
+  if (!drag) return;
+  const { far } = drag; drag = null;
+  if (far > 0) set('drag', `да, до ${far} px за краем, ${how}`);
+  else set('drag', far > -24 ? `нет, у края движение пропало, ${how}` : 'не выведена за край, повторите');
+}
+grab.addEventListener('pointerup', () => endDrag('отпускание поймано'));
+grab.addEventListener('lostpointercapture', () => endDrag('отпускание не поймано'));
 
 // ——— file, eyedropper, speed ———
 $('#save').onclick = () => {
@@ -160,6 +187,11 @@ document.querySelectorAll('[data-a]').forEach((b) => { b.onclick = () => { set('
 $('#drop').onclick = async () => {
   if (!window.EyeDropper) return set('drop', 'нет в этой среде');
   try { const c = await new EyeDropper().open(); set('drop', 'да, ' + c.sRGBHex); } catch (e) { set('drop', 'ошибка: ' + e.name); }
+};
+$('#undoSelf').onclick = () => {
+  $('#undoSelfR').textContent = 'проверяю…';
+  const at = (rings) => make({ v: 1, preset: 'main', rings }, 1920, 1080);
+  send('undoSelf', { before: at(8), after: at(5) });
 };
 $('#speed').onclick = () => {
   $('#speedR').textContent = 'измеряю…';
@@ -174,7 +206,8 @@ $('#report').onclick = () => {
   const text = [
     'Проба плагина, этап 0', 'Среда: ' + navigator.userAgent, 'Тема: ' + (document.documentElement.className || 'нет класса'),
     'Хранилище: ' + focus.storage, 'Фокус при открытии: ' + focus.auto + ', после window.focus(): ' + focus.call, 'Событие потери фокуса: ' + (R.blurEvent || 'не было'),
-    'Вставка: ' + (R.insert || 'не проверено'), 'Отмена на холсте: ' + (R.undoCanvas || 'не проверено'), 'Отмена из окна плагина: ' + (R.undoPlugin || 'Figma сама ничего не отменяла'),
+    'Вставка: ' + (R.insert || 'не проверено'), 'Отмена, автоматически: ' + (R.undoSelf ? R.undoSelf + ' (' + R.undoSelfRaw + ')' : 'не проверено'),
+    'Журнал: ' + log.join(' → '), 'Мышь за краем окна: ' + (R.drag || 'не проверено'), 'Отмена на холсте: ' + (R.undoCanvas || 'не проверено'), 'Отмена из окна плагина: ' + (R.undoPlugin || 'Figma сама ничего не отменяла'),
     'Копия: ' + (R.copy || 'не проверено'), 'Повторное открытие: ' + (R.relaunch || 'не проверено'),
     'Дошли: ' + (ALL.filter((k) => R['in:' + k]).map((k) => names[k]).join(', ') || 'ничего'), 'Не дошли: ' + (ALL.filter((k) => !R['in:' + k]).map((k) => names[k]).join(', ') || 'нет таких'),
     'Вставка из буфера совпала: ' + (R.pasteSame || 'не проверено'), 'Файл: ' + (R.file || 'не проверено'), 'Пипетка: ' + (R.drop || 'не проверено'),
@@ -194,9 +227,15 @@ const on = {
   },
   selection: showSel,
   inserted() { set('insert', 'да'); },
-  updated(m) { set('updateMs', m.ms + ' мс'); },
+  updated(m) { note('слайдер ' + sel.params.rings); set('updateMs', m.ms + ' мс'); },
+  changes(m) { note('изменений ' + m.n); },
+  undoSelf(m) {
+    note('автоотмена'); set('undoSelfRaw', `было: ${m.was}; стало: ${m.now}`);
+    set('undoSelf', m.now === 'параметры 8, слои 8' ? 'да, вид и параметры вместе' : 'расходятся');
+  },
   undone(m) {
-    const same = m.params === m.layers ? 'да, вид и параметры вместе' : `расходятся: параметры ${m.params}, слои ${m.layers}`;
+    note(m.gone ? 'слой исчез' : `стало ${m.params}/${m.layers} (${m.via})`);
+    const same = m.gone ? 'слой исчез целиком' : m.params === m.layers ? 'да, вид и параметры вместе (' + m.via + ')' : `расходятся: параметры ${m.params}, слои ${m.layers}`;
     set(Date.now() - lastUndoKey < 700 ? 'undoPlugin' : 'undoCanvas', same);
   },
   speed(m) { set('speed', Object.entries(m.out).map(([k, v]) => k + ': ' + v + ' мс').join(', ')); },

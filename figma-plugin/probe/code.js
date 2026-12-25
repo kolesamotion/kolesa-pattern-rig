@@ -74,18 +74,24 @@ function describe() {
 }
 
 // Undo check: after an outside change the stored parameters and the visible rings must still agree.
+// nodechange is the intended signal; the slow poll below tells whether it was missed.
 let watched = null, seen = '', timer = 0;
 const snapshot = (n) => { const g = ringsGroup(n); return { params: paramsOf(n).rings, layers: g ? g.children.filter((c) => /^ring-/.test(c.name)).length : 0 }; };
 function watch(node) { watched = node.id; seen = JSON.stringify(snapshot(node)); }
-async function onNodeChange() {
-  clearTimeout(timer);
-  timer = setTimeout(async () => {
-    const n = watched && await figma.getNodeByIdAsync(watched);
-    if (!n || n.removed || !isPattern(n)) return;
-    const now = snapshot(n), key = JSON.stringify(now);
-    if (key !== seen) { seen = key; post('undone', now); post('selection', describe()); }
-  }, 80);
+async function compare(via) {
+  const n = watched && await figma.getNodeByIdAsync(watched);
+  if (!watched) return;
+  if (!n || n.removed) { watched = null; post('undone', { gone: true, via }); return; }
+  if (!isPattern(n)) return;
+  const now = snapshot(n), key = JSON.stringify(now);
+  if (key !== seen) { seen = key; post('undone', Object.assign(now, { via })); post('selection', describe()); }
 }
+function onNodeChange(e) {
+  post('changes', { n: e.nodeChanges.length });
+  clearTimeout(timer);
+  timer = setTimeout(() => compare('событие'), 80);
+}
+setInterval(() => compare('опрос'), 1500);
 let page = figma.currentPage;
 page.on('nodechange', onNodeChange);
 figma.on('currentpagechange', () => {
@@ -118,6 +124,19 @@ const handlers = {
     watch(n);
     figma.commitUndo();
     post('updated', { ms: Date.now() - t });
+  },
+  // One undo step on a temporary layer: parameters and rings must both return from 5 to 8.
+  async undoSelf({ before, after }) {
+    const { frame } = build(before), state = () => (frame.removed ? 'слоя нет' : `параметры ${paramsOf(frame).rings}, слои ${snapshot(frame).layers}`);
+    frame.x = figma.viewport.center.x; frame.y = figma.viewport.center.y;
+    try {
+      remember(frame, before.params); figma.commitUndo();
+      update(frame, after); figma.commitUndo();
+      const was = state();
+      figma.triggerUndo();
+      await new Promise((r) => setTimeout(r, 300));
+      post('undoSelf', { was, now: state() });
+    } finally { if (!frame.removed) frame.remove(); }
   },
   // Runs on a temporary frame that is removed at the end.
   speed({ jobs }) {
