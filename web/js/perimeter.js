@@ -34,9 +34,9 @@ const DS_NAMES = { '#0065DB': 'blue-600', '#0077FF': 'brand-blue · blue-500', '
   '#C2DEFF': 'blue-30', '#FFFFFF': 'white', '#1D2129': 'brand-neutral · neutral-990', '#1F89FF': 'blue-400', '#85BEFF': 'blue-100',
   '#0056B8': 'blue-700', '#61ACFF': 'blue-200' };
 const swTitle = (c) => (DS_NAMES[c] ? `${DS_NAMES[c]}  ${c}` : c);
-const UNITS = { step: 'px', thickness: 'px', gap: '°', twist: '°', r0: 'px', draw: '%', dropout: '%', scale: '%', gradAngle: '°', rotX: '°', rotY: '°', rotZ: '°' };
-const NUM_KEYS = ['rings', 'shift', 'step', 'thickness', 'gap', 'twist', 'r0', 'skip', 'draw', 'dropout', 'seed', 'gradAngle', 'width', 'height', 'cx', 'cy', 'scale', 'rotX', 'rotY', 'rotZ', 'camDist', 'panX', 'panY', 'tsRatio', 'ringOpacity', 'bgOpacity'];
-const GEOM_KEYS = ['rings', 'shift', 'step', 'thickness', 'linkTS', 'tsRatio', 'gap', 'twist', 'variation', 'r0', 'skip', 'draw', 'dropout', 'seed', 'core'];
+const UNITS = { step: 'px', thickness: 'px', gap: '°', twist: '°', r0: 'px', draw: '%', scale: '%', gradAngle: '°', rotX: '°', rotY: '°', rotZ: '°' };
+const NUM_KEYS = ['rings', 'shift', 'step', 'thickness', 'gap', 'twist', 'r0', 'skip', 'draw', 'gradAngle', 'width', 'height', 'cx', 'cy', 'scale', 'rotX', 'rotY', 'rotZ', 'camDist', 'panX', 'panY', 'tsRatio', 'ringOpacity', 'bgOpacity'];
+const GEOM_KEYS = ['rings', 'shift', 'step', 'thickness', 'linkTS', 'tsRatio', 'gap', 'twist', 'variation', 'r0', 'skip', 'draw', 'core'];
 const BOOL_KEYS = ['core', 'variation', 'threeD', 'gradient', 'bgOn', 'linkTS'];
 const STR_KEYS = ['variant', 'ringColor', 'bgColor', 'scaleMode'];
 const ANGLE_KEYS = ['rotZ', 'gap', 'twist', 'gradAngle'];   // whole degrees
@@ -47,11 +47,11 @@ const SWITCHES = { swCore: 'core', swVariation: 'variation', swGradient: 'gradie
 const CAM_HOME = { rotX: -30, rotY: 30, rotZ: 0, panX: 0, panY: 0, cx: 0.5, cy: 0.5, camDist: DEFAULTS.camDist };
 
 // Parameter keys (physical keys, so they work in any layout). Hold + move the mouse = scrub, tap = select.
-const KEY_OF = { rings: 'R', r0: 'E', step: 'S', thickness: 'T', gap: 'U', twist: 'W', skip: 'K', draw: 'P', dropout: 'O', seed: 'N',
+const KEY_OF = { rings: 'R', r0: 'E', step: 'S', thickness: 'T', gap: 'U', twist: 'W', skip: 'K', draw: 'P',
   scale: 'M', rotX: 'X', rotY: 'Y', rotZ: 'Z', gradAngle: 'A' };
 const SCRUB = Object.fromEntries(Object.entries(KEY_OF).map(([k, l]) => ['Key' + l, k]));
 // Units per pixel of mouse travel while the key is held (Shift ×10, Alt ×0.1). Scale is multiplicative.
-const RATE = { rings: 0.05, r0: 0.5, step: 0.4, thickness: 0.3, gap: 0.75, twist: 0.4, skip: 0.05, draw: 0.25, dropout: 0.25, seed: 0.08,
+const RATE = { rings: 0.05, r0: 0.5, step: 0.4, thickness: 0.3, gap: 0.75, twist: 0.4, skip: 0.05, draw: 0.25,
   rotX: 0.5, rotY: 0.5, rotZ: 0.5, gradAngle: 0.75 };
 const DEC = { rotX: 0, rotY: 0, scale: 0 };   // decimals shown in a dial (the state keeps the exact value)
 
@@ -59,7 +59,7 @@ const DEC = { rotX: 0, rotY: 0, scale: 0 };   // decimals shown in a dial (the s
 const X = {
   ru: {
     copy: 'Скопировать как SVG', copyS: 'Копировать SVG', p_title: 'Паттерн Kolesa.kz', g_rings: 'Кольца', g_gap: 'Разрыв', g_view: 'Вид',
-    s_r0: 'Радиус', s_twist: 'Закрутка', s_skip: 'Пропуск', s_dropout: 'Скрыть', s_core: 'Полудиск', s_variation: 'Вариация',
+    s_r0: 'Радиус', s_twist: 'Закрутка', s_skip: 'Пропуск', s_core: 'Полудиск', s_variation: 'Вариация',
     wS: 'Ш', hS: 'В', linkS: 'Ссылка', undo: 'Отменить', redo: 'Повторить', shortcuts: 'Горячие клавиши',
     swapWH: 'Поменять ширину и высоту местами', swapColors: 'Поменять цвета колец и фона местами',
     solid: 'Сплошной', gradTab: 'Градиент', eyedropper: 'Пипетка', brand: 'Бренд', brandGrads: 'Градиенты бренда', inDoc: 'В макете', recent: 'Недавние',
@@ -82,7 +82,7 @@ const X = {
   },
   en: {
     copyS: 'Copy SVG', p_title: 'Kolesa.kz pattern', g_rings: 'Rings', g_gap: 'Gap', g_view: 'View',
-    s_r0: 'Radius', s_twist: 'Twist', s_skip: 'Skip', s_dropout: 'Dropout', s_core: 'Half-disc', s_variation: 'Variation',
+    s_r0: 'Radius', s_twist: 'Twist', s_skip: 'Skip', s_core: 'Half-disc', s_variation: 'Variation',
     wS: 'W', hS: 'H', linkS: 'Link', undo: 'Undo', redo: 'Redo', shortcuts: 'Keyboard shortcuts',
     swapWH: 'Swap width and height', swapColors: 'Swap ring and background colours',
     solid: 'Solid', gradTab: 'Gradient', eyedropper: 'Eyedropper', brand: 'Brand', brandGrads: 'Brand gradients', inDoc: 'In this design', recent: 'Recent',
@@ -105,7 +105,7 @@ const X = {
   },
   kk: {
     copyS: 'SVG көшіру', p_title: 'Kolesa.kz паттерні', g_rings: 'Сақиналар', g_gap: 'Үзік', g_view: 'Көрініс',
-    s_r0: 'Радиус', s_twist: 'Бұралу', s_skip: 'Өткізу', s_dropout: 'Жасыру', s_core: 'Жарты диск', s_variation: 'Вариация',
+    s_r0: 'Радиус', s_twist: 'Бұралу', s_skip: 'Өткізу', s_core: 'Жарты диск', s_variation: 'Вариация',
     wS: 'Е', hS: 'Б', linkS: 'Сілтеме', undo: 'Болдырмау', redo: 'Қайталау', shortcuts: 'Жылдам пернелер',
     swapWH: 'Ені мен биіктігін ауыстыру', swapColors: 'Сақина мен фон түстерін ауыстыру',
     solid: 'Тұтас', gradTab: 'Градиент', eyedropper: 'Тамызғыш', brand: 'Бренд', brandGrads: 'Бренд градиенттері', inDoc: 'Макетте', recent: 'Соңғылар',
@@ -280,8 +280,6 @@ function buildUI() {
   const ds = $('drawStrip');
   makeDial(ds, 'skip', 's_skip');
   makeDial(ds, 'draw', 'draw');
-  makeDial(ds, 'dropout', 's_dropout');
-  makeDial(ds, 'seed', 'seed');
 
   // top: tools, presets, format
   $('themeBtn').addEventListener('click', toggleTheme);
@@ -503,7 +501,7 @@ function buildCheats() {
   const P = (key) => [pname(key), KEY_OF[key]];
   const groups = [
     ['c_geom', [P('rings'), P('r0'), P('step'), P('thickness'), [t('linkTS'), 'L'], [t('shift'), 'F'], [t('core'), 'C'], P('gap'), P('twist'), [t('variation'), 'shift+U'],
-      P('skip'), P('draw'), P('dropout'), P('seed')]],
+      P('skip'), P('draw')]],
     ['c_view', [[t('viewMode'), 'V'], P('scale'), [t('h_zoom'), '=+', '=−', '0'], P('rotX'), P('rotY'), P('rotZ'), [t('k_frame'), 'H'], [t('resetCam'), 'shift+H'], [t('h_nudge'), '=← ↑ → ↓']]],
     ['c_color', [[t('h_ringPick'), 'Q'], [t('h_bgPick'), 'B'], [t('bgOn'), 'shift+B'], [t('gradientOn'), 'G'], P('gradAngle'), [t('swapColors'), 'shift+Q'],
       [t('h_cycleRing'), '=[', '=]'], [t('h_cycleBg'), 'shift+[', 'shift+]'], ...(pane && !window.EyeDropper ? [] : [[t('eyedropper'), 'I']])]],

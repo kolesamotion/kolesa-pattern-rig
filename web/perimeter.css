@@ -68,8 +68,8 @@ body.bare .uiLayer > * { pointer-events: none; }
 .corner { position: fixed; bottom: var(--edge); width: var(--col); }
 .cornerL { left: var(--edge); }
 .cornerR { right: var(--edge); display: flex; flex-direction: column; gap: 4px; }
-.strip { position: fixed; bottom: var(--edge); left: 50%; transform: translateX(-50%); display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 3px;
-  width: min(640px, calc(100% - 2 * (var(--edge) + var(--col) + 16px))); }
+.strip { position: fixed; bottom: var(--edge); left: 50%; transform: translateX(-50%); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px;
+  width: min(326px, calc(100% - 2 * (var(--edge) + var(--col) + 16px))); }
 
 /* ---------- top ---------- */
 .top { position: fixed; top: var(--edge); left: var(--edge); right: var(--edge); display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; pointer-events: none; }

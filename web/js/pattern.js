@@ -19,8 +19,6 @@ export const LIMITS = {
   r0: [0, 400, 1],
   skip: [0, 19, 1],
   draw: [0, 100, 1],
-  dropout: [0, 100, 1],
-  seed: [1, 999, 1],
   tsRatio: [0.01, 10, 0.001],
   scale: [5, 1000, 1],
   gradAngle: [0, 360, 1],
@@ -38,7 +36,7 @@ export const LIMITS = {
 export const DEFAULTS = {
   variant: 'main',
   rings: 8, shift: 1, step: 72, thickness: 36, gap: 0, twist: 0,
-  r0: 60, core: true, skip: 0, draw: 100, dropout: 0, seed: 1,
+  r0: 60, core: true, skip: 0, draw: 100,
   variation: false,       // per-ring gap/angle variation (broken C-rings)
   linkTS: true,           // thickness follows step (UI only: thickness = step × tsRatio)
   tsRatio: 0.5,           // the thickest the rings may be with the shift on, see maxThickness
@@ -82,16 +80,6 @@ export function scaleFactor(s) {
   return (s.scale / 100) * (s.width * REL_STEP_OF_WIDTH) / 72;
 }
 
-function rng(seed) {   // mulberry32
-  let a = seed >>> 0;
-  return () => {
-    a |= 0; a = (a + 0x6D2B79F5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
 const f = (v) => (Math.round(v * 100) / 100).toString();
 const rad = (d) => (d * Math.PI) / 180;
 
@@ -125,13 +113,11 @@ export function fitThickness(s) {
 // Ring geometry in pattern-local units (centre 0,0, before scale): a list of arcs {r, a0, a1}
 // per ring (angles as in arcPath), the ring thickness and the core half-disc radius.
 export function buildRings(s) {
-  const rand = rng(s.seed * 9973);
   const d = Math.max(0, Math.min(100, s.draw)) / 100;
   const thick = Math.min(s.thickness, maxThickness(s));
   const out = [];
   for (let n = 1; n <= s.rings; n++) {
-    const hidden = rand() < s.dropout / 100;
-    if (n <= s.skip || hidden) continue;
+    if (n <= s.skip) continue;
     const ru = s.r0 + (n - 1) * s.step;
     const rl = ru + (s.shift * s.step) / 2;
     const g = Math.max(0, Math.min(360, s.variation ? s.gap * GAP_K[n % 8] : s.gap));

@@ -8,9 +8,6 @@ body.away :is(.cap, .num, .hudHint) { opacity: .3; }
 .presetsIsle { grid-column: 2; max-width: none; }
 .tools { grid-column: 3; }
 
-/* Shares by the longest name and value of each dial: fixed, so that a changing value does not move its neighbours. */
-.strip { width: min(640px, calc(100% - 2 * (var(--edge) + var(--col) + 8px))); grid-template-columns: 114fr 152fr 126fr 100fr; }
-
 .toast { width: max-content; max-width: calc(100% - 24px); }
 .cheatsBox { scrollbar-width: thin; }
 .version { margin: 0; color: var(--mut2); font-size: 12px; }
@@ -23,7 +20,7 @@ body.away :is(.cap, .num, .hudHint) { opacity: .3; }
 @media (max-width: 700px) {
   :root { --row: 28px; }
   .stage, .grip { display: none; }
-  .uiLayer { display: grid; grid-template: 'top top' 'format format' 'rings view' 'colour draw' 'export export' / var(--col) var(--col); align-content: start; gap: 6px 8px; padding: 12px;
+  .uiLayer { display: grid; grid-template: 'top top' 'format format' 'rings view' 'colour view' 'colour draw' 'export export' / var(--col) var(--col); align-content: start; gap: 6px 8px; padding: 12px;
     overflow: hidden auto; scrollbar-width: none; pointer-events: auto; }
   .uiLayer > :is(.top, .col, .corner, .strip, .formatBar) { position: static; transform: none; }
   .isle { -webkit-backdrop-filter: none; backdrop-filter: none; }

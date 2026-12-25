@@ -106,7 +106,7 @@ function watchPage() {
 
 // ---------- the window: its size and settings ----------
 // The full window is never smaller than the interface without overlaps; the compact one has one size, see window.css.
-const MIN = { width: 960, height: 600 }, COMPACT = { width: 440, height: 710 };
+const MIN = { width: 960, height: 600 }, COMPACT = { width: 440, height: 707 };
 let view = { compact: false, width: 960, height: 640 };
 // What the canvas has room for, so that the corner of a window opened on a smaller screen stays within reach.
 function shown() {
