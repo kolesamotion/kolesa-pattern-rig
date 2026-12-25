@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<style>
+  :root {
+    --bg: var(--figma-color-bg, #fff); --bg2: var(--figma-color-bg-secondary, #f5f5f5);
+    --text: var(--figma-color-text, #1e1e1e); --text2: var(--figma-color-text-secondary, #6b6b6b);
+    --line: var(--figma-color-border, #e6e6e6); --brand: var(--figma-color-bg-brand, #0d6fde);
+    --onbrand: var(--figma-color-text-onbrand, #fff); --ok: var(--figma-color-text-success, #007a3d);
+    --bad: var(--figma-color-text-danger, #c4320a);
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; padding: 16px 16px 72px; background: var(--bg); color: var(--text); font: 12px/16px Inter, system-ui, sans-serif; }
+  section { padding: 12px 0; border-bottom: 1px solid var(--line); display: grid; gap: 8px; }
+  section:first-of-type { padding-top: 0; }
+  h2 { margin: 0; font-size: 13px; font-weight: 600; display: flex; justify-content: space-between; gap: 12px; }
+  h2 i { font-style: normal; font-weight: 400; color: var(--text2); text-align: right; }
+  h2 i.ok { color: var(--ok); } h2 i.bad { color: var(--bad); }
+  p { margin: 0; color: var(--text2); }
+  .presets { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+  button { font: inherit; color: inherit; background: var(--bg2); border: 1px solid var(--line); border-radius: 6px; min-height: 28px; padding: 4px 10px; cursor: pointer; }
+  button:hover { border-color: var(--text2); }
+  button:focus-visible, #pad:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
+  button.main { background: var(--brand); color: var(--onbrand); border-color: transparent; }
+  .presets button { padding: 0; overflow: hidden; line-height: 0; }
+  .presets img { width: 100%; aspect-ratio: 16 / 9; display: block; }
+  .row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  input[type=range] { flex: 1; accent-color: var(--brand); }
+  #pad { background: var(--bg2); border: 1px dashed var(--text2); border-radius: 8px; padding: 12px; display: grid; gap: 8px; user-select: none; touch-action: none; }
+  #pad.off { border-color: var(--line); } #pad.off .chip { opacity: .45; }
+  .chip { border: 1px solid var(--line); border-radius: 5px; padding: 2px 7px; background: var(--bg); }
+  .chip.ok { color: var(--ok); border-color: currentColor; }
+  footer { position: fixed; inset: auto 0 0 0; padding: 12px 16px; background: var(--bg); border-top: 1px solid var(--line); display: flex; gap: 8px; align-items: center; }
+  footer span { flex: 1; color: var(--text2); }
+  textarea { position: fixed; left: -999px; }
+</style>
+<section>
+  <h2>1. Вставьте паттерн <i data-r="insert"></i></h2>
+  <div class="presets" id="presets"></div>
+  <p id="target"></p>
+</section>
+<section>
+  <h2>2. Отмена на холсте <i data-r="undoCanvas"></i></h2>
+  <p>Выделите паттерн, сдвиньте слайдер. Щёлкните по пустому месту холста и нажмите <b class="mod"></b>.</p>
+  <div class="row"><span>Кольца</span><input type="range" id="rings" min="1" max="12" value="8" aria-label="Кольца" disabled><b id="ringsN">8</b></div>
+</section>
+<section>
+  <h2>3. Копия паттерна <i data-r="copy"></i></h2>
+  <p>Выделите паттерн на холсте и нажмите <b class="modD"></b>.</p>
+</section>
+<section>
+  <h2>4. Клавиши и мышь <i data-r="keys"></i></h2>
+  <p>Щёлкните по полю и нажмите по очереди всё, что в нём перечислено. Подсвеченное дошло до плагина.</p>
+  <div id="pad" tabindex="0"><div class="row" id="keys"></div><div class="row" id="mouse"></div></div>
+</section>
+<section>
+  <h2>5. Файл и пипетка <i data-r="file"></i></h2>
+  <div class="row"><button id="save">Скачать SVG</button><span id="ask" hidden class="row">Файл скачался? <button data-a="да">Да</button><button data-a="нет">Нет</button></span><button id="drop">Пипетка</button><span id="dropR"></span></div>
+</section>
+<section>
+  <h2>6. Скорость обновления <i data-r="speed"></i></h2>
+  <div class="row"><button id="speed">Измерить</button><span id="speedR"></span></div>
+</section>
+<section>
+  <h2>7. Повторное открытие <i data-r="relaunch"></i></h2>
+  <p>Выделите паттерн, закройте плагин и нажмите «Изменить паттерн» в правой панели Figma. Отметки сохранятся.</p>
+</section>
+<footer><span id="status">Пройдите шаги и пришлите отчёт</span><button class="main" id="report">Скопировать отчёт</button></footer>
+<script>
+/* @module pattern */
+const { DEFAULTS, VARIANTS, buildSVG } = pattern;
+const $ = (s) => document.querySelector(s);
+const mac = /Mac/i.test(navigator.platform), MOD = mac ? '⌘' : 'Ctrl+';
+const send = (type, data) => parent.postMessage({ pluginMessage: Object.assign({ type }, data) }, '*');
+$('.mod').textContent = MOD + 'Z'; $('.modD').textContent = MOD + 'D';
+
+// ——— pattern → message for code.js ———
+let sel = { kind: 'none' }, R = {}, focus = {};
+function make(params, w, h) {
+  const s = Object.assign(structuredClone(DEFAULTS), VARIANTS[params.preset], { rings: params.rings, width: w, height: h });
+  const svg = buildSVG(Object.assign({}, s, { bgOn: false })).replace(/<clipPath.*?<\/clipPath>/, '').replace(' clip-path="url(#kp-clip)"', '');
+  return { svg, params, bg: s.bgOn ? { hex: s.bgColor, opacity: s.bgOpacity / 100 } : null };
+}
+const size = () => (sel.kind === 'frame' ? [sel.w, sel.h] : [1920, 1080]);
+for (const preset of Object.keys(VARIANTS)) {
+  const b = document.createElement('button'), img = new Image();
+  img.src = 'data:image/svg+xml,' + encodeURIComponent(buildSVG(Object.assign(structuredClone(DEFAULTS), VARIANTS[preset])));
+  img.alt = preset; b.title = preset; b.append(img);
+  b.onclick = () => send('insert', make({ v: 1, preset, rings: VARIANTS[preset].rings }, ...size()));
+  $('#presets').append(b);
+}
+$('#rings').oninput = (e) => { $('#ringsN').textContent = e.target.value; };
+$('#rings').onchange = (e) => {
+  if (sel.kind !== 'pattern') return;
+  sel.params = Object.assign({}, sel.params, { rings: +e.target.value });
+  send('update', make(sel.params, sel.w, sel.h));
+};
+
+// ——— results ———
+function set(k, v) { if (R[k] === v) return; R[k] = v; send('save', { results: R }); draw(); }
+const KEYS = [['R', 'r'], [MOD + 'Enter', 'mod+enter'], [MOD + 'Z', 'mod+z'], [MOD + 'S', 'mod+s'], [MOD + '.', 'mod+.'], [MOD + 'C', 'copy'], [MOD + 'V', 'paste']];
+const MOUSE = [['средняя кнопка', 'middle'], ['правая кнопка', 'right'], ['колесо', 'wheel'], ['левая: протянуть за край окна', 'outside']];
+for (const [box, list] of [['#keys', KEYS], ['#mouse', MOUSE]]) for (const [label, id] of list) {
+  const c = document.createElement('span'); c.className = 'chip'; c.dataset.k = id; c.textContent = label; $(box).append(c);
+}
+const ALL = [...KEYS, ...MOUSE].map((k) => k[1]);
+function draw() {
+  document.querySelectorAll('.chip').forEach((c) => c.classList.toggle('ok', !!R['in:' + c.dataset.k]));
+  const n = ALL.filter((k) => R['in:' + k]).length;
+  const show = {
+    insert: R.insert, undoCanvas: R.undoCanvas, copy: R.copy, relaunch: R.relaunch,
+    keys: n + ' из ' + ALL.length, file: R.file && 'файл: ' + R.file, speed: R.speed && 'готово',
+  };
+  document.querySelectorAll('[data-r]').forEach((i) => {
+    const v = show[i.dataset.r]; i.textContent = v || 'ждёт';
+    i.className = !v || (i.dataset.r === 'keys' && n < ALL.length) ? '' : /нет|ошибка|расходятся/.test(v) ? 'bad' : 'ok';
+  });
+  $('#speedR').textContent = R.speed || ''; $('#dropR').textContent = R.drop || '';
+}
+function showSel(s) {
+  sel = s;
+  $('#target').textContent = {
+    none: 'Ничего не выделено: вставка 1920×1080 в центр экрана.', frame: `Выделен фрейм ${s.w}×${s.h}: паттерн ляжет в него нижним слоем.`,
+    pattern: 'Выделен паттерн: слайдер ниже меняет его, вставка добавит новый.', instance: 'Выделен слой внутри инстанса: его менять нельзя, вставка добавит новый.',
+  }[s.kind];
+  const on = s.kind === 'pattern'; $('#rings').disabled = !on;
+  if (on) { $('#rings').value = s.params.rings; $('#ringsN').textContent = s.params.rings; if (s.copy) set('copy', 'да, параметры на месте'); }
+}
+
+// ——— keyboard, mouse, focus ———
+const pad = $('#pad');
+let lastUndoKey = 0;
+addEventListener('focus', () => pad.classList.remove('off'));
+addEventListener('blur', () => { pad.classList.add('off'); set('blurEvent', 'да'); });
+addEventListener('pointerdown', () => window.focus());
+addEventListener('keydown', (e) => {
+  const mod = e.metaKey || e.ctrlKey, k = (mod ? 'mod+' : '') + (/^Key/.test(e.code) ? e.code.slice(3).toLowerCase() : e.key.toLowerCase());
+  if (k === 'mod+z') lastUndoKey = Date.now();
+  if (ALL.includes(k)) { e.preventDefault(); set('in:' + k, true); }
+});
+const sample = () => buildSVG(Object.assign(structuredClone(DEFAULTS), VARIANTS.main));
+document.addEventListener('copy', (e) => { if (reporting) return; e.clipboardData.setData('text/plain', sample()); e.preventDefault(); set('in:copy', true); });
+document.addEventListener('paste', (e) => {
+  const t = e.clipboardData.getData('text/plain');
+  if (!t) return;   // on Linux the middle button sends an empty paste
+  set('in:paste', true); set('pasteSame', t === sample() ? 'да' : 'другой текст');
+});
+pad.addEventListener('pointerdown', (e) => { if (e.button === 1) { e.preventDefault(); set('in:middle', true); } if (e.button === 2) set('in:right', true); pad.setPointerCapture(e.pointerId); });
+pad.addEventListener('pointermove', (e) => { if (e.buttons & 1 && (e.clientX < 0 || e.clientY < 0 || e.clientX > innerWidth || e.clientY > innerHeight)) set('in:outside', true); });
+pad.addEventListener('contextmenu', (e) => e.preventDefault());
+pad.addEventListener('wheel', (e) => { e.preventDefault(); set('in:wheel', true); }, { passive: false });
+
+// ——— file, eyedropper, speed ———
+$('#save').onclick = () => {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([sample()], { type: 'image/svg+xml' })); a.download = 'kolesa-pattern-main.svg';
+  document.body.append(a); a.click(); a.remove(); $('#ask').hidden = false;
+};
+document.querySelectorAll('[data-a]').forEach((b) => { b.onclick = () => { set('file', b.dataset.a); $('#ask').hidden = true; }; });
+$('#drop').onclick = async () => {
+  if (!window.EyeDropper) return set('drop', 'нет в этой среде');
+  try { const c = await new EyeDropper().open(); set('drop', 'да, ' + c.sRGBHex); } catch (e) { set('drop', 'ошибка: ' + e.name); }
+};
+$('#speed').onclick = () => {
+  $('#speedR').textContent = 'измеряю…';
+  const job = (name, preset, rings, times) => Object.assign(make({ v: 1, preset, rings }, 1920, 1080), { name, times });
+  send('speed', { jobs: [job('2D, 8 колец', 'main', 8, 10), job('3D, 8 колец', '3d', 8, 10), job('3D, 30 колец', '3d', 30, 3), job('3D, 100 колец', '3d', 100, 1)] });
+};
+
+// ——— report ———
+let reporting = false;
+$('#report').onclick = () => {
+  const names = Object.fromEntries([...KEYS, ...MOUSE].map(([a, b]) => [b, a]));
+  const text = [
+    'Проба плагина, этап 0', 'Среда: ' + navigator.userAgent, 'Тема: ' + (document.documentElement.className || 'нет класса'),
+    'Хранилище: ' + focus.storage, 'Фокус при открытии: ' + focus.auto + ', после window.focus(): ' + focus.call, 'Событие потери фокуса: ' + (R.blurEvent || 'не было'),
+    'Вставка: ' + (R.insert || 'не проверено'), 'Отмена на холсте: ' + (R.undoCanvas || 'не проверено'), 'Отмена из окна плагина: ' + (R.undoPlugin || 'Figma сама ничего не отменяла'),
+    'Копия: ' + (R.copy || 'не проверено'), 'Повторное открытие: ' + (R.relaunch || 'не проверено'),
+    'Дошли: ' + (ALL.filter((k) => R['in:' + k]).map((k) => names[k]).join(', ') || 'ничего'), 'Не дошли: ' + (ALL.filter((k) => !R['in:' + k]).map((k) => names[k]).join(', ') || 'нет таких'),
+    'Вставка из буфера совпала: ' + (R.pasteSame || 'не проверено'), 'Файл: ' + (R.file || 'не проверено'), 'Пипетка: ' + (R.drop || 'не проверено'),
+    'Скорость: ' + (R.speed || 'не проверено'), 'Обновление слайдером: ' + (R.updateMs || 'не проверено'), 'Ошибки: ' + (R.errors || 'нет'),
+  ].join('\n');
+  const t = document.createElement('textarea'); t.value = text; document.body.append(t); t.select();
+  reporting = true; const ok = document.execCommand('copy'); reporting = false; t.remove();
+  $('#status').textContent = ok ? 'Отчёт скопирован, вставьте его в чат' : 'Не удалось скопировать: пришлите скриншот';
+};
+
+// ——— messages from code.js ———
+const on = {
+  init(m) {
+    R = Object.assign(m.results, R); focus.storage = m.storage;
+    showSel(m.selection); draw();
+    if (m.command === 'edit') set('relaunch', m.selection.kind === 'pattern' ? 'да, с параметрами' : 'да, но паттерн не выделен');
+  },
+  selection: showSel,
+  inserted() { set('insert', 'да'); },
+  updated(m) { set('updateMs', m.ms + ' мс'); },
+  undone(m) {
+    const same = m.params === m.layers ? 'да, вид и параметры вместе' : `расходятся: параметры ${m.params}, слои ${m.layers}`;
+    set(Date.now() - lastUndoKey < 700 ? 'undoPlugin' : 'undoCanvas', same);
+  },
+  speed(m) { set('speed', Object.entries(m.out).map(([k, v]) => k + ': ' + v + ' мс').join(', ')); },
+  error(m) { set('errors', [R.errors, m.where + ': ' + m.text].filter(Boolean).join('; ').slice(-600)); $('#status').textContent = 'Ошибка: ' + m.text; },
+};
+addEventListener('message', (e) => { const m = e.data && e.data.pluginMessage; if (m && on[m.type]) on[m.type](m); });
+setTimeout(() => {
+  focus.auto = document.hasFocus() ? 'да' : 'нет'; window.focus();
+  setTimeout(() => { focus.call = document.hasFocus() ? 'да' : 'нет'; pad.classList.toggle('off', !document.hasFocus()); }, 150);
+}, 400);
+draw(); send('ready');
+</script>
+</html>

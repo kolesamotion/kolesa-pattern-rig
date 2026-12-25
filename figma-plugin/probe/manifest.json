@@ -1,0 +1,11 @@
+{
+  "name": "Паттерн Kolesa: проба",
+  "id": "kolesa-pattern-probe",
+  "api": "1.0.0",
+  "main": "code.js",
+  "ui": "ui.html",
+  "editorType": ["figma"],
+  "documentAccess": "dynamic-page",
+  "networkAccess": { "allowedDomains": ["none"] },
+  "relaunchButtons": [{ "command": "edit", "name": "Изменить паттерн" }]
+}
