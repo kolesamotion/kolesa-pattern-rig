@@ -126,17 +126,21 @@ const handlers = {
     post('updated', { ms: Date.now() - t });
   },
   // One undo step on a temporary layer: parameters and rings must both return from 5 to 8.
+  // The layer leaves by undoing its own insertion, so the history stays as it was. A plain remove()
+  // joins the next undo step, and undoing the slider then brought the layer back.
   async undoSelf({ before, after }) {
     const { frame } = build(before), state = () => (frame.removed ? 'слоя нет' : `параметры ${paramsOf(frame).rings}, слои ${snapshot(frame).layers}`);
+    const undo = () => { figma.triggerUndo(); return new Promise((r) => setTimeout(r, 300)); };
     frame.x = figma.viewport.center.x; frame.y = figma.viewport.center.y;
     try {
       remember(frame, before.params); figma.commitUndo();
       update(frame, after); figma.commitUndo();
       const was = state();
-      figma.triggerUndo();
-      await new Promise((r) => setTimeout(r, 300));
-      post('undoSelf', { was, now: state() });
-    } finally { if (!frame.removed) frame.remove(); }
+      await undo();
+      const now = state();
+      await undo();
+      post('undoSelf', { was, now });
+    } finally { if (!frame.removed) { frame.remove(); figma.commitUndo(); } }
   },
   // Runs on a temporary frame that is removed at the end.
   speed({ jobs }) {
