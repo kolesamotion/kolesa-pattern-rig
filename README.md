@@ -7,11 +7,11 @@ Figma plugin plan (in Russian): [docs/figma-plugin-plan.md](docs/figma-plugin-pl
   Run locally: `cd web && python3 -m http.server`, open http://localhost:8000.
 - `web/js/pattern.js` — pure geometry + SVG builder, no DOM. `buildSVG` is the file for export,
   `buildFigmaSVG` the variant for `figma.createNodeFromSvg`: the `rings` group only, no background and no clip.
-- `web/js/app.js` — UI: variants, format presets / custom size, sliders, drag, colours, gradients,
-  user presets (localStorage), share link (state in URL hash), SVG export, copy for Figma.
-- `web/js/perimeter.js` — UI of `perimeter.html`, shared with the Figma plugin. It reaches storage, link, clipboard,
+- `web/js/perimeter.js` — UI of `index.html`, shared with the Figma plugin: variants, format, parameters, colours, gradients,
+  user presets (localStorage), share link (state in URL hash), SVG export. It reaches storage, link, clipboard,
   files and theme only through `web/js/host.js`; the plugin build swaps that file for `figma-plugin/host.js`.
 - `web/js/i18n.js` — RU (default), EN, KZ.
+- `web/perimeter.html` — the former address of the page: sends old links to the root with their settings.
 
 ## Geometry
 
@@ -30,9 +30,9 @@ Brand book: Figma `BuFCFcybmuq8pbLxwmbNbh`, node 20:1716; reference Cavalry rig 
 
 ## Design system
 
-UI follows the Kolesa design system (claude.ai artifact `7CtkB2B4Ma1KqD6GkQBkRa`). Copies of its `tokens.json`
-and `bundle.css` live in `design/kolesa-ds/`; `python3 tools/build_ds.py` regenerates `web/ds/kds.css`
-(token variables for light/dark + the `kds-btn`, `kds-input`, `kds-tabs`… styles). Icons are Core Icons,
+The interface has its own small token set (`web/perimeter.css`). The Kolesa design system (claude.ai artifact `7CtkB2B4Ma1KqD6GkQBkRa`) was used by the
+first version of the page: copies of its `tokens.json` and `bundle.css` live in `design/kolesa-ds/`, `python3 tools/build_ds.py`
+turns them into `web/ds/kds.css`, which no page loads now. Icons are Core Icons,
 exported to `web/js/icons.js`. Theme: light/dark, key D.
 
 ## Figma plugin

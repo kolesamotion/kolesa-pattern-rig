@@ -1,4 +1,4 @@
-/* Perimeter interface (perimeter.html): the canvas is the window, controls float on its edges.
+/* The interface of the site (index.html): the canvas is the window, controls float on its edges.
    Own small token set instead of the design-system bundle; light / dark via data-theme on <html>. */
 :root {
   --bg: #e9edf2; --fg: #1d2129; --mut: #5f6a80; --mut2: #808a9c;

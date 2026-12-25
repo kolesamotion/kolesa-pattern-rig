@@ -3,7 +3,7 @@
 // which can reach figma.clientStorage. Clipboard and files work as in a browser.
 import { host as web } from '../web/js/host.js';
 
-const WEB_VERSION = 'https://kolesamotion.github.io/kolesa-pattern-rig/perimeter.html';
+const WEB_VERSION = 'https://kolesamotion.github.io/kolesa-pattern-rig/';
 const post = (msg) => parent.postMessage({ pluginMessage: msg }, '*');
 
 let kept = {};               // key → JSON text: a copy of the storage, so the interface can read it without waiting
@@ -43,7 +43,7 @@ export const host = {
   },
   // The window itself. Its size belongs to code.js, which keeps it between openings.
   pane: {
-    version: '0.3.1',   // raise it with every published build
+    version: '0.3.2',   // raise it with every published build
     // theme('dark' | 'light'): Figma puts the class on <html> and changes it when the theme is switched. focus(true | false): the keys come here.
     watch({ theme, focus }) {
       const root = document.documentElement, tell = () => theme(root.classList.contains('figma-dark') ? 'dark' : 'light');

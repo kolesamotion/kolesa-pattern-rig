@@ -1,5 +1,4 @@
-// Kolesa Pattern Rig — perimeter interface (perimeter.html). A second front end next to index.html + app.js:
-// same pattern.js, same URL-hash state, same localStorage (theme, language, user presets).
+// Kolesa Pattern Rig — the interface of the site (index.html): controls on the perimeter of the canvas.
 // The Figma plugin window is this same file: whatever depends on the surroundings goes through host.js.
 // No side panel: the canvas is the window and every parameter sits on the edge it belongs to.
 //   top    — what we make: presets, format (ratio stops, W × H)
@@ -152,7 +151,7 @@ const pname = (key) => t(key === 'gradAngle' ? 'angle' : key);
 const fmtVal = (key) => String(+(+state[key]).toFixed(DEC[key] ?? 2));
 const capText = (s) => s.split('+').map((k) => (k === 'shift' ? '⇧' : k.toUpperCase())).join('');
 
-// ---------- state <-> URL (same format as app.js, links are interchangeable) ----------
+// ---------- state <-> URL (links from the first version of the site have the same format) ----------
 function toQuery(s) {
   const p = new URLSearchParams();
   for (const k of NUM_KEYS) p.set(k, String(+(+s[k]).toFixed(4)));
@@ -1460,7 +1459,7 @@ async function copySVG() { toast((await host.copyText(buildSVG(state))) ? t('cop
 async function shareLink() { toast((await host.copyText(host.linkTo(toQuery(state)))) ? t('linkCopied') : t('copyFail')); }
 function downloadSVG() { host.saveSVG(`kolesa-pattern-${state.variant.replace(':', '-')}-${state.width}x${state.height}.svg`, buildSVG(state)); }
 
-// ---------- user presets (shared with the main interface: localStorage kp.presets) ----------
+// ---------- user presets (localStorage kp.presets) ----------
 const UP_KEY = 'kp.presets';
 function userPresets() {
   const ps = store.get(UP_KEY, []);

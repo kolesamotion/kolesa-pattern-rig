@@ -1,4 +1,4 @@
-// The document side of the pattern plugin. The window is web/perimeter.html, put together by tools/build_plugin.py:
+// The document side of the pattern plugin. The window is web/index.html, put together by tools/build_plugin.py:
 // it owns the parameters and draws the SVG. This file turns the SVG into layers, keeps the parameters in the layer,
 // and tells the window what is selected.
 const KEY = 'pattern', PART = 'part', VERSION = 1;
