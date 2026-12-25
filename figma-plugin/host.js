@@ -7,8 +7,11 @@ const WEB_VERSION = 'https://kolesamotion.github.io/kolesa-pattern-rig/perimeter
 const post = (msg) => parent.postMessage({ pluginMessage: msg }, '*');
 
 let kept = {};               // key → JSON text: a copy of the storage, so the interface can read it without waiting
-const answers = new Map();   // writes that code.js has not confirmed yet
-let lastId = 0;
+let target = { kind: 'none' }, onTarget = null;
+const answers = new Map();   // requests that code.js has not answered yet
+let lastAsk = 0;
+// Sends a request to code.js; the promise brings the answer, { ok }.
+const ask = (type, data) => new Promise((resolve) => { answers.set(++lastAsk, resolve); post({ type, ask: lastAsk, ...data }); });
 
 export const host = {
   ...web,
@@ -16,20 +19,27 @@ export const host = {
     addEventListener('message', (e) => {
       const msg = e.data && e.data.pluginMessage;
       if (!msg) return;
-      if (msg.type === 'start') { kept = msg.kept; run(); }
-      if (msg.type === 'stored') { answers.get(msg.id)?.(msg.ok); answers.delete(msg.id); }
+      if (msg.type === 'start') { kept = msg.kept; target = msg.target; run(); }
+      if (msg.type === 'target') { target = msg.target; onTarget?.(target); }
+      if (msg.type === 'answer') { answers.get(msg.ask)?.(msg); answers.delete(msg.ask); }
     });
+    // The interface cancels presses on its canvas, so they would leave the keyboard, and Ctrl/Cmd + Z, with the layout.
+    addEventListener('pointerdown', () => window.focus(), true);
     post({ type: 'start' });
   },
   store: {
     get(k, d) { try { return k in kept ? JSON.parse(kept[k]) : d; } catch { return d; } },
-    set(k, v) {
-      const id = ++lastId, text = kept[k] = JSON.stringify(v);
-      return new Promise((resolve) => { answers.set(id, resolve); post({ type: 'store', id, key: k, text }); });
-    },
+    set(k, v) { return ask('store', { key: k, text: kept[k] = JSON.stringify(v) }).then((a) => a.ok); },
   },
   theme: () => (document.documentElement.classList.contains('figma-dark') ? 'dark' : 'light'),
   openedWith: () => '',
-  remember() { /* no address bar; the parameters will live in the layer (stage 2) */ },
+  remember() { /* no address bar: the parameters live in the layer */ },
   linkTo: (q) => WEB_VERSION + '#' + q,
+  // The document. A target is what is selected: { kind, id, name, w, h, q }, where kind is
+  // 'none', 'frame', 'pattern' or 'instance' (a pattern inside an instance: readable, not editable) and q its parameters.
+  layer: {
+    watch(fn) { onTarget = fn; fn(target); },
+    insert: (data) => ask('insert', data),   // { into, beside, job: { svg, q, bg } }
+    update: (data) => ask('update', data),   // { id, job, size, done }: done closes the undo step; the answer is { ok, target }
+  },
 };

@@ -8,7 +8,7 @@
 //   bottom — how much of it is drawn (progress lives at the bottom, like a timeline)
 // Keyboard first: hold a parameter key and move the mouse to scrub it, tap the key to select it for arrows / wheel /
 // typed values. Every control shows its key.
-import { DEFAULTS, VARIANTS, LIMITS, buildSVG, buildGhostSVG, scaleFactor } from './pattern.js?v=__V__';
+import { DEFAULTS, VARIANTS, LIMITS, buildSVG, buildFigmaSVG, buildGhostSVG, scaleFactor } from './pattern.js?v=__V__';
 import { T, LANGS } from './i18n.js?v=__V__';
 import { ICONS } from './icons.js?v=__V__';
 import { setupTips, fmtKeys } from './tips.js?v=__V__';
@@ -75,6 +75,9 @@ const X = {
     h_nudge: 'Сдвинуть паттерн на 1 px (Shift — 10)', h_zoom: 'Крупнее / мельче / 100 %', h_dbl: 'Значение по умолчанию', h_dblK: '2× клик по параметру',
     h_ratio: 'Пропорции: назад / вперёд', h_preset: 'Пресет по номеру',
     saveFail: 'Не удалось сохранить пресет',
+    insert: 'Вставить', insertFrame: 'Вставить во фрейм', insertCopy: 'Вставить копию', inserted: 'Паттерн вставлен',
+    insertFail: 'Не удалось вставить паттерн', layerFail: 'Не удалось изменить слой', fitFrame: 'По размеру фрейма',
+    inFrame: 'Фрейм', inPattern: 'Правка', inInstance: 'Паттерн в инстансе менять нельзя, можно вставить копию',
   },
   en: {
     copyS: 'Copy SVG', p_title: 'Kolesa.kz pattern', g_rings: 'Rings', g_gap: 'Gap', g_view: 'View',
@@ -93,6 +96,9 @@ const X = {
     h_nudge: 'Nudge the pattern by 1 px (Shift — 10)', h_zoom: 'Bigger / smaller / 100 %', h_dbl: 'Default value', h_dblK: 'double-click a parameter',
     h_ratio: 'Aspect ratio: previous / next', h_preset: 'Preset by number',
     saveFail: 'Could not save the preset',
+    insert: 'Insert', insertFrame: 'Insert into frame', insertCopy: 'Insert a copy', inserted: 'Pattern inserted',
+    insertFail: 'Could not insert the pattern', layerFail: 'Could not change the layer', fitFrame: 'Match the frame size',
+    inFrame: 'Frame', inPattern: 'Editing', inInstance: 'A pattern inside an instance can’t be edited, but you can insert a copy',
   },
   kk: {
     copyS: 'SVG көшіру', p_title: 'Kolesa.kz паттерні', g_rings: 'Сақиналар', g_gap: 'Үзік', g_view: 'Көрініс',
@@ -111,6 +117,9 @@ const X = {
     h_nudge: 'Паттернді 1 px жылжыту (Shift — 10)', h_zoom: 'Үлкейту / кішірейту / 100 %', h_dbl: 'Әдепкі мән', h_dblK: 'параметрді екі рет басу',
     h_ratio: 'Пропорциялар: алдыңғы / келесі', h_preset: 'Нөмір бойынша пресет',
     saveFail: 'Пресетті сақтау мүмкін болмады',
+    insert: 'Кірістіру', insertFrame: 'Фреймге кірістіру', insertCopy: 'Көшірме кірістіру', inserted: 'Паттерн кірістірілді',
+    insertFail: 'Паттернді кірістіру мүмкін болмады', layerFail: 'Қабатты өзгерту мүмкін болмады', fitFrame: 'Фрейм өлшемі бойынша',
+    inFrame: 'Фрейм', inPattern: 'Өңдеу', inInstance: 'Инстанстағы паттерн өзгертілмейді, көшірмесін кірістіруге болады',
   },
 };
 
@@ -122,6 +131,7 @@ const IC = {
   swap: ic('<path d="M2.5 5.5h11M11 3l2.5 2.5L11 8"/><path d="M13.5 10.5h-11M5 8l-2.5 2.5L5 13"/>'),
   chain: ic('<path d="M8 6.25v3.5"/><path d="M5.5 6.75V5.5a2.5 2.5 0 0 1 5 0v1.25"/><path d="M5.5 9.25v1.25a2.5 2.5 0 0 0 5 0V9.25"/>'),
   drop: ic('<path d="M9.4 6.6l-5.9 5.9-.5 1.5 1.5-.5 5.9-5.9"/><path d="M8.2 4.6l3.2 3.2"/><path d="M9.9 6.1l2.2-2.2a1.45 1.45 0 0 0-2-2L7.9 4.1"/>'),
+  fit: ic('<path d="M5 2v12M11 2v12M2 5h12M2 11h12"/>'),
   keys: ic('<rect x="1.75" y="3.75" width="12.5" height="8.5" rx="2"/><path d="M4.5 6.75h.01M7 6.75h.01M9.5 6.75h.01M11.75 6.75h.01M5 9.5h6"/>'),
 };
 
@@ -349,6 +359,7 @@ function buildUI() {
   }, { passive: false });
 
   buildPicker();
+  if (layer) setupLayer();
   setupTips();
   setupStage();
   setupGizmo();
@@ -483,7 +494,7 @@ function buildCheats() {
     ['c_color', [[t('h_ringPick'), 'Q'], [t('h_bgPick'), 'B'], [t('bgOn'), 'shift+B'], [t('gradientOn'), 'G'], P('gradAngle'), [t('swapColors'), 'shift+Q'],
       [t('h_cycleRing'), '=[', '=]'], [t('h_cycleBg'), 'shift+[', 'shift+]'], [t('eyedropper'), 'I']]],
     ['c_format', [[t('h_preset'), '=1 … 9'], [t('h_ratio'), '=,', '=.']]],
-    ['c_general', [[t('undo'), 'mod+Z'], [t('redo'), 'shift+mod+Z'], [t('copy'), 'mod+C'], [t('download'), 'mod+S'], [t('hideUI'), 'mod+.'], [t('theme'), 'D'], [t('shortcuts'), '=?'], [t('h_dbl'), '=' + t('h_dblK')]]],
+    ['c_general', [[t('undo'), 'mod+Z'], [t('redo'), 'shift+mod+Z'], [t('copy'), 'mod+C'], ...(layer ? [[t('insert'), 'mod+Enter']] : []), [t('download'), 'mod+S'], [t('hideUI'), 'mod+.'], [t('theme'), 'D'], [t('shortcuts'), '=?'], [t('h_dbl'), '=' + t('h_dblK')]]],
     ['c_mouse', [[t('k_orbit') + ' (3D)', '=ЛКМ'], [t('k_move2d'), '=ЛКМ'], [t('k_move'), '=СКМ', `=${alt} + ЛКМ`, `=${t('k_space')} + ЛКМ`], [t('k_zoom'), '=Колесо', '=ПКМ'],
       [t('k_roll'), `=${mod} + ЛКМ ↔`, `=${mod} + Колесо`], [t('k_rings'), `=${mod} + ЛКМ ↕`]]],
   ];
@@ -550,6 +561,7 @@ function update() { if (!renderRaf) renderRaf = requestAnimationFrame(render); }
 function render() {
   cancelAnimationFrame(renderRaf); renderRaf = 0;
   const s = state, act = activeKey();
+  if (layer) renderLayer();
   $('frame').innerHTML = buildSVG(s);
   for (const [k, d] of Object.entries(dials)) {
     const v = fmtVal(k);
@@ -580,7 +592,8 @@ function render() {
   clearTimeout(hashTimer);
   hashTimer = setTimeout(() => host.remember(toQuery(state)), 250);
   clearTimeout(histTimer);
-  histTimer = setTimeout(pushHistory, 400);
+  histTimer = setTimeout(settle, 400);
+  writeLayer(false);
 }
 
 function gcd(a, b) { while (b) [a, b] = [b, a % b]; return a; }
@@ -1126,6 +1139,7 @@ function setupKeys() {
     if (mod) {
       if (typing()) return;
       if (c === 'KeyZ') { e.preventDefault(); if (e.shiftKey) redo(); else undo(); }
+      else if (layer && (c === 'Enter' || c === 'NumpadEnter')) { e.preventDefault(); if (!e.repeat) insertPattern(); }
       else if (c === 'KeyY') { e.preventDefault(); redo(); }
       else if (c === 'KeyS') { e.preventDefault(); downloadSVG(); }
       else if (c === 'Period' || c === 'Backslash') { e.preventDefault(); toggleBare(); }
@@ -1229,13 +1243,137 @@ function renderHud() {
 // ---------- undo / redo ----------
 // A snapshot (the URL query) is taken 400 ms after the last change, so a drag or a scrub is one step.
 let hist = [], hi = -1;
+function settle() { if (layer && !motionless()) return; pushHistory(); writeLayer(true); }
 function pushHistory() {
-  const q = toQuery(state);
+  const q = toQuery(fitted ? { ...state, ...fitted } : state);   // the size of a selected frame is not a step of its own
   if (q !== hist[hi]) { hist.length = hi + 1; hist.push(q); if (hist.length > 200) hist.shift(); hi = hist.length - 1; }
   $('undoBtn').disabled = hi <= 0; $('redoBtn').disabled = hi >= hist.length - 1;
 }
-function undo() { clearTimeout(histTimer); pushHistory(); if (hi <= 0) return; hi--; state = fromQuery(hist[hi]); update(); flash(t('undo')); }
-function redo() { clearTimeout(histTimer); pushHistory(); if (hi >= hist.length - 1) return; hi++; state = fromQuery(hist[hi]); update(); flash(t('redo')); }
+function undo() { clearTimeout(histTimer); pushHistory(); if (hi <= 0) return; hi--; takeStep(); flash(t('undo')); }
+function redo() { clearTimeout(histTimer); pushHistory(); if (hi >= hist.length - 1) return; hi++; takeStep(); flash(t('redo')); }
+function takeStep() {
+  state = fromQuery(hist[hi]);
+  if (fitted) { fitted = { width: state.width, height: state.height }; Object.assign(state, sizeOf(target)); }
+  update();
+}
+
+// ---------- the layer in Figma (plugin window only) ----------
+// host.layer says what is selected on the canvas and writes into the document. In a browser there is none, and nothing here runs.
+// A selected pattern opens its parameters here and takes every change back. The draft, i.e. what was set up while no pattern was
+// selected, waits aside with its own undo history and returns when the pattern is deselected.
+const { layer } = host;
+const LIVE_RINGS = 30;           // with more rings the layer is redrawn when the change is over, not during it
+let target = { kind: 'none' };   // what is selected, see figma-plugin/host.js
+let draft = null;                // { state, hist, hi } while a layer is open
+let fitted = null;               // the draft's own size while it takes the size of the selected frame
+let written = '', writes = 0, stepOpen = false;   // what the layer got last; writes without an answer; the undo step not closed yet
+let pressed = false, inserting = false;
+
+function setupLayer() {
+  // The main button inserts; copying the SVG becomes a small button next to the file and the link.
+  const info = document.createElement('p'), ins = document.createElement('button'), copy = $('copyBtn'), fit = document.createElement('button');
+  info.className = 'layerInfo'; info.id = 'layerInfo';
+  ins.className = 'btnPrimary'; ins.type = 'button'; ins.id = 'insertBtn'; ins.dataset.kbd = 'mod+Enter';
+  ins.innerHTML = `${ICONS['add-plus']}<span></span>`;
+  ins.addEventListener('click', insertPattern);
+  copy.className = 'rowBtn'; copy.dataset.xTip = 'copy'; copy.dataset.kbd = 'mod+C';
+  copy.querySelectorAll('span, kbd').forEach((el) => el.remove());
+  document.querySelector('#exportIsle .btnPair').prepend(copy);
+  $('exportIsle').prepend(info, ins);
+  fit.className = 'ibtn sm'; fit.type = 'button'; fit.id = 'fitBtn'; fit.dataset.xTip = 'fitFrame'; fit.innerHTML = IC.fit;
+  fit.addEventListener('click', () => { fitToFrame(!fitted); update(); });
+  $('formatBar').append(fit);
+  addEventListener('pointerdown', () => { pressed = true; }, true);
+  for (const type of ['pointerup', 'pointercancel']) addEventListener(type, () => { pressed = false; settle(); });
+  addEventListener('blur', () => { pressed = false; endHold(); endMotion(); settle(); });
+}
+function renderLayer() {
+  const { kind, name } = target, size = sizeOf(target);
+  if (fitted && (state.width !== size.width || state.height !== size.height)) fitted = null;   // another size was chosen: it is the draft's own now
+  const label = t(fitted ? 'insertFrame' : target.q ? 'insertCopy' : 'insert');
+  $('insertBtn').querySelector('span').textContent = $('insertBtn').dataset.tip = label;
+  $('fitBtn').hidden = kind !== 'frame';
+  $('fitBtn').classList.toggle('is-on', !!fitted); $('fitBtn').setAttribute('aria-pressed', !!fitted);
+  const info = kind === 'pattern' ? `${t('inPattern')} «${name}»` : kind === 'instance' ? t('inInstance') : fitted ? `${t('inFrame')} «${name}»` : '';
+  $('layerInfo').textContent = $('layerInfo').title = info; $('layerInfo').hidden = !info;
+  $('layerInfo').classList.toggle('wraps', kind === 'instance');
+}
+
+const sizeOf = (tg) => ({ width: clamp(Math.round(tg.w), 16, 20000), height: clamp(Math.round(tg.h), 16, 20000) });
+const layerState = (tg) => Object.assign(fromQuery(tg.q), sizeOf(tg));   // a layer stretched by hand is drawn for its new size
+const layerJob = () => ({ svg: buildFigmaSVG(state), q: toQuery(state), bg: state.bgOn ? { color: state.bgColor, opacity: state.bgOpacity / 100 } : null });
+// One drag, scrub or eased switch is one undo step, however long it stops on the way.
+const motionless = () => !pressed && !hold && shiftTarget == null && !sizeTarget;
+function endMotion() {
+  if (shiftTarget != null) { cancelAnimationFrame(shiftRaf); state.shift = shiftTarget; shiftTarget = null; update(); }
+  if (sizeTarget) { cancelAnimationFrame(sizeRaf); [state.width, state.height] = sizeTarget; sizeTarget = null; update(); }
+}
+function fitToFrame(on) {
+  if (on) { fitted = { width: state.width, height: state.height }; Object.assign(state, sizeOf(target)); }
+  else if (fitted) { Object.assign(state, fitted); fitted = null; }
+}
+// Writes the parameters into the selected pattern. While something moves there is one write at a time and the latest state
+// goes next; `done` is sent at once and closes the undo step.
+function writeLayer(done) {
+  if (target.kind !== 'pattern') return;
+  const q = toQuery(state), fresh = q !== written;
+  if (done ? !fresh && !stepOpen : !fresh || writes || state.rings > LIVE_RINGS) return;
+  const msg = { id: target.id, done }, size = sizeOf(target);
+  if (fresh) {
+    msg.job = layerJob(); target.q = written = q;
+    if (state.width !== size.width || state.height !== size.height) { msg.size = { width: state.width, height: state.height }; target.w = state.width; target.h = state.height; }
+  }
+  stepOpen = !done; writes++;
+  layer.update(msg).then((now) => {
+    if (!now.ok) toast(t('layerFail'));
+    if (--writes) return;
+    showTarget(now.target);
+    writeLayer(false);
+  });
+}
+async function insertPattern() {
+  if (inserting) return;
+  inserting = true;
+  endMotion(); pushHistory(); writeLayer(true);
+  const { ok } = await layer.insert({ into: fitted ? target.id : null, beside: target.q ? target.id : null, job: layerJob() });
+  inserting = false;
+  toast(t(ok ? 'inserted' : 'insertFail'));
+}
+// Something else is selected, or the same layer was changed on the canvas: undone, resized, renamed.
+function showTarget(next) {
+  const was = target, resized = next.w !== was.w || next.h !== was.h;
+  if (next.kind === was.kind && next.id === was.id) {
+    if (writes) return;   // the window is ahead of the layer; the answer to the last write brings the rest
+    if (!resized && next.q === was.q && next.name === was.name) return;
+    target = next;
+    if (next.q !== was.q) {
+      state = layerState(next); written = toQuery(state);
+      // Undone or redone on the canvas: the same step here, so that Ctrl/Cmd + Z in the window goes on from there.
+      const at = [hi - 1, hi + 1].find((i) => hist[i] === written);
+      if (at !== undefined) hi = at;
+      pushHistory();
+    } else if (resized && (next.q || fitted)) {
+      const saved = toQuery(state) === written;
+      Object.assign(state, sizeOf(next));
+      if (saved) written = toQuery(state);   // the new size alone is not an edit: the layer is redrawn at the next one
+    }
+  } else {
+    endHold(); endMotion(); pushHistory(); writeLayer(true);   // the old layer gets what it has not got yet
+    fitToFrame(false);
+    target = next; stepOpen = false;
+    if (next.q) {
+      draft ||= { state, hist, hi };
+      state = layerState(next); written = toQuery(state);
+      hist = [written]; hi = 0;
+    } else {
+      if (draft) ({ state, hist, hi } = draft);
+      draft = null;
+      if (next.kind === 'frame') fitToFrame(true);
+    }
+    pushHistory();
+  }
+  update();
+}
 
 // ---------- export ----------
 function toast(msg, actionLabel, onAction) {
@@ -1337,5 +1475,6 @@ host.start(() => {
   applyLang();
   hist = [toQuery(state)]; hi = 0;
   render();
+  layer?.watch(showTarget);
   document.fonts?.ready.then(() => fitFrame());
 });

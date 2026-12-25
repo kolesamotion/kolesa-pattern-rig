@@ -118,6 +118,10 @@ body.bare .uiLayer > * { pointer-events: none; }
 .btnPrimary span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; text-align: left; }
 .btnPrimary kbd { font: 400 11px/16px var(--mono); opacity: .75; }
 .btnPair { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.btnPair > #copyBtn { width: 32px; padding: 0; }   /* the plugin window: see setupLayer in js/perimeter.js */
+.btnPair:has(> #copyBtn) { grid-template-columns: auto 1fr 1fr; }
+.layerInfo { margin: 0; padding: 2px 6px 4px; font-size: 12px; color: var(--mut); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.layerInfo.wraps { white-space: normal; }
 .langSel { appearance: none; -webkit-appearance: none; height: 32px; padding: 0 8px; border: 0; border-radius: 9px; background: none; color: var(--mut); font: 500 12px/16px var(--sans); cursor: pointer; text-align: center; }
 .langSel:hover { background: var(--fill2); color: var(--fg); }
 .langSel option { color: #1d2129; }
