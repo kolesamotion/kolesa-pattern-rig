@@ -1,14 +1,16 @@
 # Kolesa Pattern Rig
 
 Generator of the Kolesa.kz 2026 brand pattern. Web version first, then a Figma plugin.
-Figma plugin plan (in Russian): [docs/figma-plugin-plan.md](docs/figma-plugin-plan.md). Stage 0 probe: `figma-plugin/probe`, built with `python3 tools/build_plugin.py OUT_DIR`.
+Figma plugin plan (in Russian): [docs/figma-plugin-plan.md](docs/figma-plugin-plan.md). Build and run it: see [Figma plugin](#figma-plugin) below.
 
 - `web/` — static web generator (no build step). Published to GitHub Pages by `.github/workflows/pages.yml`.
   Run locally: `cd web && python3 -m http.server`, open http://localhost:8000.
-- `web/js/pattern.js` — pure geometry + SVG builder, no DOM. The Figma plugin will reuse it
-  (`figma.createNodeFromSvg(buildSVG(state))`).
+- `web/js/pattern.js` — pure geometry + SVG builder, no DOM. `buildSVG` is the file for export,
+  `buildFigmaSVG` the variant for `figma.createNodeFromSvg`: the `rings` group only, no background and no clip.
 - `web/js/app.js` — UI: variants, format presets / custom size, sliders, drag, colours, gradients,
   user presets (localStorage), share link (state in URL hash), SVG export, copy for Figma.
+- `web/js/perimeter.js` — UI of `perimeter.html`, shared with the Figma plugin. It reaches storage, link, clipboard,
+  files and theme only through `web/js/host.js`; the plugin build swaps that file for `figma-plugin/host.js`.
 - `web/js/i18n.js` — RU (default), EN, KZ.
 
 ## Geometry
@@ -30,6 +32,14 @@ UI follows the Kolesa design system (claude.ai artifact `7CtkB2B4Ma1KqD6GkQBkRa`
 and `bundle.css` live in `design/kolesa-ds/`; `python3 tools/build_ds.py` regenerates `web/ds/kds.css`
 (token variables for light/dark + the `kds-btn`, `kds-input`, `kds-tabs`… styles). Icons are Core Icons,
 exported to `web/js/icons.js`. Theme: light/dark, key D.
+
+## Figma plugin
+
+`python3 tools/build_plugin.py OUT_DIR` puts `manifest.json`, `code.js` and a single `ui.html` with built-in fonts into
+`OUT_DIR`. In desktop Figma: Plugins → Development → Import plugin from manifest. So far it opens the generator and keeps
+presets; inserting into the layout is stage 2 of the plan. `--probe` builds the stage 0 probe (`figma-plugin/probe`) instead.
+
+Fonts in `figma-plugin/fonts`: Golos Text and Geist Mono from Google Fonts, SIL OFL 1.1, licence texts are next to them.
 
 ## Local build
 

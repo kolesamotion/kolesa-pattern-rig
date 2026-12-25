@@ -79,7 +79,7 @@
 <footer><span id="status">Пройдите шаги и пришлите отчёт</span><button class="main" id="report">Скопировать отчёт</button></footer>
 <script>
 /* @module pattern */
-const { DEFAULTS, VARIANTS, buildSVG } = pattern;
+const { DEFAULTS, VARIANTS, buildSVG, buildFigmaSVG } = pattern;
 const $ = (s) => document.querySelector(s);
 const mac = /Mac/i.test(navigator.platform), MOD = mac ? '⌘' : 'Ctrl+';
 const send = (type, data) => parent.postMessage({ pluginMessage: Object.assign({ type }, data) }, '*');
@@ -89,8 +89,7 @@ $('.mod').textContent = MOD + 'Z'; $('.modD').textContent = MOD + 'D';
 let sel = { kind: 'none' }, R = {}, focus = {};
 function make(params, w, h) {
   const s = Object.assign(structuredClone(DEFAULTS), VARIANTS[params.preset], { rings: params.rings, width: w, height: h });
-  const svg = buildSVG(Object.assign({}, s, { bgOn: false })).replace(/<clipPath.*?<\/clipPath>/, '').replace(' clip-path="url(#kp-clip)"', '');
-  return { svg, params, bg: s.bgOn ? { hex: s.bgColor, opacity: s.bgOpacity / 100 } : null };
+  return { svg: buildFigmaSVG(s), params, bg: s.bgOn ? { hex: s.bgColor, opacity: s.bgOpacity / 100 } : null };
 }
 const size = () => (sel.kind === 'frame' ? [sel.w, sel.h] : [1920, 1080]);
 for (const preset of Object.keys(VARIANTS)) {

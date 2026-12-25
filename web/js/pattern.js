@@ -1,6 +1,5 @@
 // Kolesa.kz 2026 brand pattern — pure geometry + SVG builder.
-// No DOM access: the same module is meant to be reused by the future Figma plugin
-// (figma.createNodeFromSvg(buildSVG(state))).
+// No DOM access: the Figma plugin uses the same module (figma.createNodeFromSvg(buildFigmaSVG(state))).
 //
 // Geometry (brand book, Figma 20:1716; Cavalry rig Build/pattern_rig/rig.js):
 //   ring n (1..N) = upper half-arc + lower half-arc around one centre.
@@ -180,8 +179,8 @@ function bandPath(arc, t, P) {
 const alphaAttr = (name, pct) => (pct == null || +pct >= 100 ? '' : ` ${name}="${+(Math.max(0, +pct) / 100).toFixed(3)}"`);
 const esc = (c) => String(c).replace(/[^#0-9a-fA-F]/g, '');
 
-export function buildSVG(s) {
-  const W = s.width, H = s.height;
+// The "rings" group in its place in the format, with the gradient it may refer to.
+function ringsLayer(s) {
   const outerR = s.r0 + (s.rings - 1) * s.step + s.step / 2 + s.thickness / 2;
 
   let defs = '';
@@ -196,11 +195,23 @@ export function buildSVG(s) {
   }
 
   const { body, tf } = ringsGroup(s, paint);
-  const bg = s.bgOn ? `<rect id="background" width="${W}" height="${H}" fill="${esc(s.bgColor)}"${alphaAttr('fill-opacity', s.bgOpacity)}/>` : '';
   const ringsAlpha = s.gradient ? '' : alphaAttr('opacity', s.ringOpacity);   // rings never overlap, so group opacity = fill opacity
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" fill="none">` +
-    `${defs}<clipPath id="kp-clip"><rect width="${W}" height="${H}"/></clipPath>` +
-    `<g id="Kolesa pattern">${bg}<g clip-path="url(#kp-clip)"><g id="rings" transform="${tf}"${ringsAlpha}>${body}</g></g></g></svg>`;
+  return { defs, rings: `<g id="rings" transform="${tf}"${ringsAlpha}>${body}</g>` };
+}
+const svgTag = (W, H) => `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" fill="none">`;
+
+export function buildSVG(s) {
+  const W = s.width, H = s.height, { defs, rings } = ringsLayer(s);
+  const bg = s.bgOn ? `<rect id="background" width="${W}" height="${H}" fill="${esc(s.bgColor)}"${alphaAttr('fill-opacity', s.bgOpacity)}/>` : '';
+  return svgTag(W, H) + `${defs}<clipPath id="kp-clip"><rect width="${W}" height="${H}"/></clipPath>` +
+    `<g id="Kolesa pattern">${bg}<g clip-path="url(#kp-clip)">${rings}</g></g></svg>`;
+}
+
+// For figma.createNodeFromSvg: the rings alone. In Figma the background is the fill of the frame and the frame itself
+// clips, so a background rectangle and a clip path would only leave an extra layer and a mask.
+export function buildFigmaSVG(s) {
+  const { defs, rings } = ringsLayer(s);
+  return svgTag(s.width, s.height) + defs + rings + '</svg>';
 }
 
 // Rings (and core) in pattern-local units plus the transform that places them in the format.

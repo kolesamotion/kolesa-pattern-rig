@@ -1,5 +1,6 @@
 // Kolesa Pattern Rig — perimeter interface (perimeter.html). A second front end next to index.html + app.js:
 // same pattern.js, same URL-hash state, same localStorage (theme, language, user presets).
+// The Figma plugin window is this same file: whatever depends on the surroundings goes through host.js.
 // No side panel: the canvas is the window and every parameter sits on the edge it belongs to.
 //   top    — what we make: presets, format (ratio stops, W × H)
 //   left   — the pattern itself: ring structure, gap, colour (the arcs grow from 9 o'clock, i.e. from the left)
@@ -11,6 +12,7 @@ import { DEFAULTS, VARIANTS, LIMITS, buildSVG, buildGhostSVG, scaleFactor } from
 import { T, LANGS } from './i18n.js?v=__V__';
 import { ICONS } from './icons.js?v=__V__';
 import { setupTips, fmtKeys } from './tips.js?v=__V__';
+import { host } from './host.js?v=__V__';
 
 const $ = (id) => document.getElementById(id);
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
@@ -72,6 +74,7 @@ const X = {
     h_ringPick: 'Палитра колец', h_bgPick: 'Палитра фона', h_cycleRing: 'Цвет колец из бренда: назад / вперёд', h_cycleBg: 'Цвет фона из бренда: назад / вперёд',
     h_nudge: 'Сдвинуть паттерн на 1 px (Shift — 10)', h_zoom: 'Крупнее / мельче / 100 %', h_dbl: 'Значение по умолчанию', h_dblK: '2× клик по параметру',
     h_ratio: 'Пропорции: назад / вперёд', h_preset: 'Пресет по номеру',
+    saveFail: 'Не удалось сохранить пресет',
   },
   en: {
     copyS: 'Copy SVG', p_title: 'Kolesa.kz pattern', g_rings: 'Rings', g_gap: 'Gap', g_view: 'View',
@@ -89,6 +92,7 @@ const X = {
     h_ringPick: 'Ring colour picker', h_bgPick: 'Background colour picker', h_cycleRing: 'Brand ring colour: previous / next', h_cycleBg: 'Brand background colour: previous / next',
     h_nudge: 'Nudge the pattern by 1 px (Shift — 10)', h_zoom: 'Bigger / smaller / 100 %', h_dbl: 'Default value', h_dblK: 'double-click a parameter',
     h_ratio: 'Aspect ratio: previous / next', h_preset: 'Preset by number',
+    saveFail: 'Could not save the preset',
   },
   kk: {
     copyS: 'SVG көшіру', p_title: 'Kolesa.kz паттерні', g_rings: 'Сақиналар', g_gap: 'Үзік', g_view: 'Көрініс',
@@ -106,6 +110,7 @@ const X = {
     h_ringPick: 'Сақина түсі', h_bgPick: 'Фон түсі', h_cycleRing: 'Сақинаның бренд түсі: алдыңғы / келесі', h_cycleBg: 'Фонның бренд түсі: алдыңғы / келесі',
     h_nudge: 'Паттернді 1 px жылжыту (Shift — 10)', h_zoom: 'Үлкейту / кішірейту / 100 %', h_dbl: 'Әдепкі мән', h_dblK: 'параметрді екі рет басу',
     h_ratio: 'Пропорциялар: алдыңғы / келесі', h_preset: 'Нөмір бойынша пресет',
+    saveFail: 'Пресетті сақтау мүмкін болмады',
   },
 };
 
@@ -123,10 +128,7 @@ const IC = {
 let state = structuredClone(DEFAULTS);
 let lang = 'ru';
 const dials = {};
-const store = {
-  get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } },
-  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* storage unavailable */ } },
-};
+const { store } = host;
 const t = (k) => (X[lang] && X[lang][k]) || (T[lang] && T[lang][k]) || X.ru[k] || T.ru[k] || k;
 const pname = (key) => t(key === 'gradAngle' ? 'angle' : key);
 const fmtVal = (key) => String(+(+state[key]).toFixed(DEC[key] ?? 2));
@@ -576,7 +578,7 @@ function render() {
   $('frame').style.background = s.bgOn && (s.bgOpacity ?? 100) >= 100 ? s.bgColor : '';
   if (fitKey !== s.width + 'x' + s.height) fitFrame(); else renderGhost();
   clearTimeout(hashTimer);
-  hashTimer = setTimeout(() => history.replaceState(null, '', '#' + toQuery(state)), 250);
+  hashTimer = setTimeout(() => host.remember(toQuery(state)), 250);
   clearTimeout(histTimer);
   histTimer = setTimeout(pushHistory, 400);
 }
@@ -1247,26 +1249,9 @@ function toast(msg, actionLabel, onAction) {
   el.classList.add('show');
   clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('show'), actionLabel ? 5000 : 2600);
 }
-async function copyText(txt) {
-  try { await navigator.clipboard.writeText(txt); return true; } catch {
-    const ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select();
-    let ok = false; try { ok = document.execCommand('copy'); } catch { /* ignore */ }
-    ta.remove(); return ok;
-  }
-}
-async function copySVG() { toast((await copyText(buildSVG(state))) ? t('copied') : t('copyFail')); }
-async function shareLink() {
-  const url = location.href.split('#')[0] + '#' + toQuery(state);
-  toast((await copyText(url)) ? t('linkCopied') : t('copyFail'));
-}
-function downloadSVG() {
-  const blob = new Blob([buildSVG(state)], { type: 'image/svg+xml' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = `kolesa-pattern-${state.variant.replace(':', '-')}-${state.width}x${state.height}.svg`;
-  document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-}
+async function copySVG() { toast((await host.copyText(buildSVG(state))) ? t('copied') : t('copyFail')); }
+async function shareLink() { toast((await host.copyText(host.linkTo(toQuery(state)))) ? t('linkCopied') : t('copyFail')); }
+function downloadSVG() { host.saveSVG(`kolesa-pattern-${state.variant.replace(':', '-')}-${state.width}x${state.height}.svg`, buildSVG(state)); }
 
 // ---------- user presets (shared with the main interface: localStorage kp.presets) ----------
 const UP_KEY = 'kp.presets';
@@ -1299,17 +1284,17 @@ function renderUserPresets() {
   thumbKey = ''; renderThumbs();
   grid.querySelectorAll('.presetCard').forEach((c) => c.classList.toggle('is-active', c.dataset.v === state.variant));
 }
-function addUserPreset() {
+async function addUserPreset() {
   const ps = userPresets();
   const id = Math.random().toString(36).slice(2, 9);
   let n = ps.length + 1; while (ps.some((p) => p.name === `${t('myPreset')} ${n}`)) n++;
   state.variant = 'u:' + id;
   ps.push({ id, name: `${t('myPreset')} ${n}`, q: toQuery(state) });
-  store.set(UP_KEY, ps.slice(-50));
+  const kept = store.set(UP_KEY, ps.slice(-50));
   renderUserPresets(); update();
   const card = $('variants').querySelector(`[data-v="u:${id}"]`);
   if (card) { card.classList.add('fresh'); card.scrollIntoView({ block: 'nearest', inline: 'nearest' }); renameUserPreset(card, id); }
-  toast(t('saved'));
+  toast(t((await kept) ? 'saved' : 'saveFail'));
 }
 // The strip has no room for names: the name field opens under the card (Enter / blur = keep, Esc = old name).
 function renameUserPreset(card, id) {
@@ -1341,13 +1326,16 @@ function deleteUserPreset(id) {
 }
 
 // ---------- init ----------
-applyTheme(store.get('kp.theme', matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
-lang = store.get('kp.lang', 'ru');
-if (!LANGS.includes(lang)) lang = 'ru';
-if (location.hash.length > 1) state = fromQuery(location.hash.slice(1));
-setUiScale();
-buildUI();
-applyLang();
-hist = [toQuery(state)]; hi = 0;
-render();
-document.fonts?.ready.then(() => fitFrame());
+host.start(() => {
+  applyTheme(store.get('kp.theme', host.theme()));
+  lang = store.get('kp.lang', 'ru');
+  if (!LANGS.includes(lang)) lang = 'ru';
+  const q = host.openedWith();
+  if (q) state = fromQuery(q);
+  setUiScale();
+  buildUI();
+  applyLang();
+  hist = [toQuery(state)]; hi = 0;
+  render();
+  document.fonts?.ready.then(() => fitFrame());
+});
