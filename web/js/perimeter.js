@@ -142,13 +142,14 @@ function toQuery(s) {
   if (s.gradOpacity.some((a) => a !== 100)) p.set('gradA', s.gradOpacity.join(','));
   return p.toString();
 }
+const isHex = (c) => /^#[0-9a-f]{6}$/i.test(c);   // a link comes from anyone, and colours are put into markup
 function fromQuery(q) {
   const p = new URLSearchParams(q);
   const s = structuredClone(DEFAULTS);
   for (const k of NUM_KEYS) if (p.has(k) && !isNaN(+p.get(k))) s[k] = +p.get(k);
   for (const k of BOOL_KEYS) if (p.has(k)) s[k] = p.get(k) === '1';
-  for (const k of STR_KEYS) if (p.has(k)) s[k] = p.get(k);
-  if (p.has('grad')) { const g = p.get('grad').split(','); if (g.length === 3) s.grad = g; }
+  for (const k of STR_KEYS) if (p.has(k) && (!k.endsWith('Color') || isHex(p.get(k)))) s[k] = p.get(k);
+  if (p.has('grad')) { const g = p.get('grad').split(','); if (g.length === 3 && g.every(isHex)) s.grad = g; }
   if (p.has('gradA')) { const g = p.get('gradA').split(',').map(Number); if (g.length === 3 && g.every((v) => v >= 0 && v <= 100)) s.gradOpacity = g; }
   return clampAll(s);
 }
@@ -864,7 +865,7 @@ function renderPicker() {
   if (document.activeElement !== $('pkAin')) $('pkAin').value = a;
   // swatches: rebuilt only when their content changes, so hover and tooltips survive a drag
   const doc = [...new Set([...(s.gradient ? s.grad : [s.ringColor]), ...(s.bgOn ? [s.bgColor] : [])].map((c) => c.toUpperCase()))];   // only what is painted now
-  const recent = store.get('kp.recent', []);
+  const recent = store.get('kp.recent', []).filter(isHex);   // a link opened before colours were checked may have left one here
   const key = [pk.target, grad, doc.join(), recent.join(), lang].join('|');
   if (key !== pk.swKey) {
     pk.swKey = key;
@@ -902,7 +903,7 @@ function closePicker() {
 function togglePicker(target) { if (pk.open && pk.target === target) closePicker(); else { if (pk.open) rememberColor(pkGet().hex); openPicker(target); } }
 function rememberColor(hex) {
   if (RING_COLORS.includes(hex) || BG_COLORS.includes(hex)) return;
-  const r = store.get('kp.recent', []).filter((c) => c !== hex);
+  const r = store.get('kp.recent', []).filter((c) => c !== hex && isHex(c));
   r.unshift(hex); store.set('kp.recent', r.slice(0, 14));
 }
 async function eyedrop() {
