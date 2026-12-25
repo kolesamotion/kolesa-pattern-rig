@@ -7,6 +7,7 @@
 //   lower centre-line radius  r0 + (n-1)*step + shift*step/2   (signature "сдвиг")
 //   core = filled lower half-disc, radius (r0 - step + shift*step/2) + thickness/2
 //   Arcs grow from 9 o'clock (Draw). The pattern is never deformed.
+//   Rings never overlap: with the shift on, a ring is at most half a step thick, so the halves only touch at the corners.
 
 export const LIMITS = {
   rings: [1, 100, 1],   // slider stops at 20 (SLIDER_MAX in app.js), the field takes up to 100
@@ -36,11 +37,11 @@ export const LIMITS = {
 // Brand defaults (Figma 20:1716).
 export const DEFAULTS = {
   variant: 'main',
-  rings: 8, shift: 1, step: 72, thickness: 40, gap: 0, twist: 0,
+  rings: 8, shift: 1, step: 72, thickness: 36, gap: 0, twist: 0,
   r0: 60, core: true, skip: 0, draw: 100, dropout: 0, seed: 1,
   variation: false,       // per-ring gap/angle variation (broken C-rings)
   linkTS: true,           // thickness follows step (UI only: thickness = step × tsRatio)
-  tsRatio: 40 / 72,       // brand ratio, Figma 20:1716
+  tsRatio: 0.5,           // the thickest the rings may be with the shift on, see maxThickness
   threeD: false,          // real 3D: rings rotated in space, perspective camera
   rotX: 55, rotY: -25, rotZ: 0,   // degrees
   camDist: 2400,          // camera distance from the pattern centre, brand px (dolly)
@@ -111,11 +112,22 @@ function arcPath(r, a0, a1) {
 }
 
 
+// Rings may touch but not overlap. The centre lines of neighbouring rings are step·(1 − shift/2) apart where the upper halves
+// meet the lower ones: half a step with the shift on, a whole step without it. Between 0 and 1 the shift is only being animated.
+export const maxThickness = (s) => s.step * (1 - s.shift / 2);
+// The same for a state about to be shown or saved: the controls must say what is drawn.
+export function fitThickness(s) {
+  s.thickness = Math.min(s.thickness, maxThickness(s));
+  s.tsRatio = Math.min(s.tsRatio, maxThickness(s) / s.step);
+  return s;
+}
+
 // Ring geometry in pattern-local units (centre 0,0, before scale): a list of arcs {r, a0, a1}
-// per ring (angles as in arcPath) plus the core half-disc radius.
+// per ring (angles as in arcPath), the ring thickness and the core half-disc radius.
 export function buildRings(s) {
   const rand = rng(s.seed * 9973);
   const d = Math.max(0, Math.min(100, s.draw)) / 100;
+  const thick = Math.min(s.thickness, maxThickness(s));
   const out = [];
   for (let n = 1; n <= s.rings; n++) {
     const hidden = rand() < s.dropout / 100;
@@ -134,8 +146,8 @@ export function buildRings(s) {
     if (arcs.length) out.push({ n, arcs });
   }
   let coreR = 0;
-  if (s.core && s.skip === 0 && s.shift > 0) coreR = Math.max(0, s.r0 - s.step + (s.shift * s.step) / 2 + s.thickness / 2);
-  return { rings: out, coreR };
+  if (s.core && s.skip === 0 && s.shift > 0) coreR = Math.max(0, s.r0 - s.step + (s.shift * s.step) / 2 + thick / 2);
+  return { rings: out, thick, coreR };
 }
 
 // 3D: the pattern lies in the plane z = 0; it is turned by rotZ (in its plane), tilted by rotX,
@@ -181,7 +193,7 @@ const esc = (c) => String(c).replace(/[^#0-9a-fA-F]/g, '');
 
 // The "rings" group in its place in the format, with the gradient it may refer to.
 function ringsLayer(s) {
-  const outerR = s.r0 + (s.rings - 1) * s.step + s.step / 2 + s.thickness / 2;
+  const outerR = s.r0 + (s.rings - 1) * s.step + s.step / 2 + Math.min(s.thickness, maxThickness(s)) / 2;
 
   let defs = '';
   let paint = esc(s.ringColor);
@@ -219,18 +231,18 @@ function ringsGroup(s, paint) {
   const W = s.width, H = s.height;
   const k = scaleFactor(s);
   const cx = s.cx * W, cy = s.cy * H;
-  const { rings, coreR } = buildRings(s);
+  const { rings, thick, coreR } = buildRings(s);
   let body = '';
   if (s.threeD) {
     // Projected rings are filled outlines: a stroke can't follow perspective foreshortening.
     const P = makeProjector(s);
     if (coreR > 0) body += `<path id="core" d="${poly(sampleArc(coreR, 180, 0), P)}" fill="${paint}"/>`;
     for (const r of rings) {
-      body += `<path id="ring-${r.n}" d="${r.arcs.map((a) => bandPath(a, s.thickness, P)).join('')}" fill="${paint}"/>`;
+      body += `<path id="ring-${r.n}" d="${r.arcs.map((a) => bandPath(a, thick, P)).join('')}" fill="${paint}"/>`;
     }
   } else {
     if (coreR > 0) body += `<path id="core" d="M${f(-coreR)} 0A${f(coreR)} ${f(coreR)} 0 0 0 ${f(coreR)} 0Z" fill="${paint}"/>`;
-    const sw = f(s.thickness);
+    const sw = f(thick);
     for (const r of rings) {
       body += `<path id="ring-${r.n}" d="${r.arcs.map((a) => arcPath(a.r, a.a0, a.a1)).join(' ')}" stroke="${paint}" stroke-width="${sw}" fill="none"/>`;
     }

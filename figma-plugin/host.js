@@ -43,7 +43,7 @@ export const host = {
   },
   // The window itself. Its size belongs to code.js, which keeps it between openings.
   pane: {
-    version: '0.3.0',   // raise it with every published build
+    version: '0.3.1',   // raise it with every published build
     // theme('dark' | 'light'): Figma puts the class on <html> and changes it when the theme is switched. focus(true | false): the keys come here.
     watch({ theme, focus }) {
       const root = document.documentElement, tell = () => theme(root.classList.contains('figma-dark') ? 'dark' : 'light');

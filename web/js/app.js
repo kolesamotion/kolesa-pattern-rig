@@ -1,4 +1,4 @@
-import { DEFAULTS, VARIANTS, LIMITS, buildSVG, buildGhostSVG, scaleFactor } from './pattern.js?v=__V__';
+import { DEFAULTS, VARIANTS, LIMITS, maxThickness, fitThickness, buildSVG, buildGhostSVG, scaleFactor } from './pattern.js?v=__V__';
 import { T, LANGS } from './i18n.js?v=__V__';
 import { ICONS } from './icons.js?v=__V__';
 import { setupTips, fmtKeys } from './tips.js?v=__V__';
@@ -53,6 +53,7 @@ function fromQuery(q) {
   for (const k of STR_KEYS) if (p.has(k)) s[k] = p.get(k);
   if (p.has('grad')) { const g = p.get('grad').split(','); if (g.length === 3) s.grad = g; }
   if (p.has('gradA')) { const g = p.get('gradA').split(',').map(Number); if (g.length === 3 && g.every((v) => v >= 0 && v <= 100)) s.gradOpacity = g; }
+  s.shift = s.shift > 0 ? 1 : 0;   // a switch: in between, the halves of a ring would overlap
   return clampAll(s);
 }
 const ANGLE_KEYS = ['rotZ', 'gap', 'twist', 'gradAngle'];   // whole degrees; rotX / rotY stay fractional for a smooth orbit
@@ -62,16 +63,20 @@ function clampAll(s) {
   s.width = Math.min(20000, Math.max(16, Math.round(s.width)));
   s.height = Math.min(20000, Math.max(16, Math.round(s.height)));
   s.cx = Math.min(2, Math.max(-1, s.cx)); s.cy = Math.min(2, Math.max(-1, s.cy));
-  return s;
+  return fitThickness(s);
 }
 
 // ---------- UI builders ----------
 // Linked mode: thickness = step × tsRatio. Moving either slider moves the other.
+let wish = null;   // unlinked, a smaller step squeezes the thickness; it comes back when the step grows again
 function linkThickness(key) {
-  if (!state.linkTS) return;
   const [tl, th] = LIMITS.thickness, [sl, sh] = LIMITS.step;
-  if (key === 'step') state.thickness = Math.min(th, Math.max(tl, Math.round(state.step * state.tsRatio)));
-  if (key === 'thickness') state.step = Math.min(sh, Math.max(sl, Math.round(state.thickness / state.tsRatio)));
+  if (state.linkTS && key === 'step') state.thickness = Math.min(th, Math.max(tl, Math.round(state.step * state.tsRatio)));
+  if (state.linkTS && key === 'thickness') state.step = Math.min(sh, Math.max(sl, Math.round(state.thickness / state.tsRatio)));
+  if (state.linkTS || key !== 'step') { fitThickness(state); return; }
+  const want = wish?.of === state && wish.got === state.thickness ? wish.want : state.thickness;
+  state.thickness = want; fitThickness(state);
+  wish = { of: state, want, got: state.thickness };
 }
 
 // Slider range shorter than the field's: the field accepts up to LIMITS max.
@@ -392,8 +397,10 @@ let hashTimer, renderRaf = 0, fitKey = '';
 function update() { if (!renderRaf) renderRaf = requestAnimationFrame(render); }
 function render() {
   cancelAnimationFrame(renderRaf); renderRaf = 0;
-  const s = state;
+  const s = fitThickness(state);
   $('frame').innerHTML = buildSVG(s);
+  // The thickness slider ends where the rings would start to overlap; linked, it pulls the step along up to the step's own limit.
+  sliders.thickness.range.max = Math.ceil(Math.min(LIMITS.thickness[1], s.linkTS ? LIMITS.step[1] * s.tsRatio : maxThickness(s)));
   for (const [k, { range, num }] of Object.entries(sliders)) {
     const v = +(+s[k]).toFixed(2);
     if (document.activeElement !== num) { num.value = v; placeUnit(num); }

@@ -8,7 +8,7 @@
 //   bottom — how much of it is drawn (progress lives at the bottom, like a timeline)
 // Keyboard first: hold a parameter key and move the mouse to scrub it, tap the key to select it for arrows / wheel /
 // typed values. Every control shows its key.
-import { DEFAULTS, VARIANTS, LIMITS, buildSVG, buildFigmaSVG, buildGhostSVG, scaleFactor } from './pattern.js?v=__V__';
+import { DEFAULTS, VARIANTS, LIMITS, maxThickness, fitThickness, buildSVG, buildFigmaSVG, buildGhostSVG, scaleFactor } from './pattern.js?v=__V__';
 import { T, LANGS } from './i18n.js?v=__V__';
 import { ICONS } from './icons.js?v=__V__';
 import { setupTips, fmtKeys } from './tips.js?v=__V__';
@@ -171,6 +171,7 @@ function fromQuery(q) {
   for (const k of STR_KEYS) if (p.has(k) && (!k.endsWith('Color') || isHex(p.get(k)))) s[k] = p.get(k);
   if (p.has('grad')) { const g = p.get('grad').split(','); if (g.length === 3 && g.every(isHex)) s.grad = g; }
   if (p.has('gradA')) { const g = p.get('gradA').split(',').map(Number); if (g.length === 3 && g.every((v) => v >= 0 && v <= 100)) s.gradOpacity = g; }
+  s.shift = s.shift > 0 ? 1 : 0;   // a switch: in between, the halves of a ring would overlap
   return clampAll(s);
 }
 function clampAll(s) {
@@ -179,16 +180,20 @@ function clampAll(s) {
   s.width = clamp(Math.round(s.width), 16, 20000);
   s.height = clamp(Math.round(s.height), 16, 20000);
   s.cx = clamp(s.cx, -1, 2); s.cy = clamp(s.cy, -1, 2);
-  return s;
+  return fitThickness(s);
 }
 
 // ---------- parameters ----------
 // Linked mode: thickness = step × tsRatio. Moving either moves the other.
+let wish = null;   // unlinked, a smaller step squeezes the thickness; it comes back when the step grows again
 function linkThickness(key) {
-  if (!state.linkTS) return;
   const [tl, th] = LIMITS.thickness, [sl, sh] = LIMITS.step;
-  if (key === 'step') state.thickness = clamp(Math.round(state.step * state.tsRatio), tl, th);
-  if (key === 'thickness') state.step = clamp(Math.round(state.thickness / state.tsRatio), sl, sh);
+  if (state.linkTS && key === 'step') state.thickness = clamp(Math.round(state.step * state.tsRatio), tl, th);
+  if (state.linkTS && key === 'thickness') state.step = clamp(Math.round(state.thickness / state.tsRatio), sl, sh);
+  if (state.linkTS || key !== 'step') { fitThickness(state); return; }
+  const want = wish?.of === state && wish.got === state.thickness ? wish.want : state.thickness;
+  state.thickness = want; fitThickness(state);
+  wish = { of: state, want, got: state.thickness };
 }
 function setParam(key, v) {
   const [lo, hi, st] = LIMITS[key];
@@ -571,9 +576,11 @@ let hashTimer, histTimer, renderRaf = 0, fitKey = '';
 function update() { if (!renderRaf) renderRaf = requestAnimationFrame(render); }
 function render() {
   cancelAnimationFrame(renderRaf); renderRaf = 0;
-  const s = state, act = activeKey();
+  const s = fitThickness(state), act = activeKey();
   if (layer) renderLayer();
   if (!compact) $('frame').innerHTML = buildSVG(s);
+  // The thickness dial ends where the rings would start to overlap; linked, it pulls the step along up to the step's own limit.
+  dials.thickness.range.max = Math.ceil(Math.min(LIMITS.thickness[1], s.linkTS ? LIMITS.step[1] * s.tsRatio : maxThickness(s)));
   for (const [k, d] of Object.entries(dials)) {
     const v = fmtVal(k);
     if (document.activeElement !== d.num) { d.num.value = v; d.num.style.width = v.length + 'ch'; }
