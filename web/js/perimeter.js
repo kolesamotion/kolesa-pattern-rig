@@ -892,7 +892,7 @@ function renderPicker() {
   if (document.activeElement !== $('pkAin')) $('pkAin').value = a;
   // swatches: rebuilt only when their content changes, so hover and tooltips survive a drag
   const doc = [...new Set([...(s.gradient ? s.grad : [s.ringColor]), ...(s.bgOn ? [s.bgColor] : [])].map((c) => c.toUpperCase()))];   // only what is painted now
-  const recent = store.get('kp.recent', []);
+  const recent = store.get('kp.recent', []).filter(isHex);   // a link opened before colours were checked may have left one here
   const key = [pk.target, grad, doc.join(), recent.join(), lang].join('|');
   if (key !== pk.swKey) {
     pk.swKey = key;
@@ -930,7 +930,7 @@ function closePicker() {
 function togglePicker(target) { if (pk.open && pk.target === target) closePicker(); else { if (pk.open) rememberColor(pkGet().hex); openPicker(target); } }
 function rememberColor(hex) {
   if (RING_COLORS.includes(hex) || BG_COLORS.includes(hex)) return;
-  const r = store.get('kp.recent', []).filter((c) => c !== hex);
+  const r = store.get('kp.recent', []).filter((c) => c !== hex && isHex(c));
   r.unshift(hex); store.set('kp.recent', r.slice(0, 14));
 }
 async function eyedrop() {
