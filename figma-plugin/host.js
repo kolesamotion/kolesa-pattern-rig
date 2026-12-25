@@ -31,7 +31,6 @@ export const host = {
     get(k, d) { try { return k in kept ? JSON.parse(kept[k]) : d; } catch { return d; } },
     set(k, v) { return ask('store', { key: k, text: kept[k] = JSON.stringify(v) }).then((a) => a.ok); },
   },
-  theme: () => (document.documentElement.classList.contains('figma-dark') ? 'dark' : 'light'),
   openedWith: () => '',
   remember() { /* no address bar: the parameters live in the layer */ },
   linkTo: (q) => WEB_VERSION + '#' + q,
@@ -41,5 +40,18 @@ export const host = {
     watch(fn) { onTarget = fn; fn(target); },
     insert: (data) => ask('insert', data),   // { into, beside, job: { svg, q, bg } }
     update: (data) => ask('update', data),   // { id, job, size, done }: done closes the undo step; the answer is { ok, target }
+  },
+  // The window itself. Its size belongs to code.js, which keeps it between openings.
+  pane: {
+    version: '0.3.0',   // raise it with every published build
+    // theme('dark' | 'light'): Figma puts the class on <html> and changes it when the theme is switched. focus(true | false): the keys come here.
+    watch({ theme, focus }) {
+      const root = document.documentElement, tell = () => theme(root.classList.contains('figma-dark') ? 'dark' : 'light');
+      new MutationObserver(tell).observe(root, { attributes: true, attributeFilter: ['class'] });
+      addEventListener('focus', () => focus(true));
+      addEventListener('blur', () => focus(false));
+      tell(); focus(document.hasFocus());
+    },
+    resize: (data) => post({ type: 'resize', ...data }),   // { compact } or { width, height }; done: the change is over, keep it
   },
 };

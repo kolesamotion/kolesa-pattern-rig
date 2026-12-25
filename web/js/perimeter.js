@@ -59,7 +59,7 @@ const DEC = { rotX: 0, rotY: 0, scale: 0 };   // decimals shown in a dial (the s
 // Strings this interface adds on top of js/i18n.js.
 const X = {
   ru: {
-    copyS: 'Копировать SVG', p_title: 'Паттерн Kolesa.kz', g_rings: 'Кольца', g_gap: 'Разрыв', g_view: 'Вид',
+    copy: 'Скопировать как SVG', copyS: 'Копировать SVG', p_title: 'Паттерн Kolesa.kz', g_rings: 'Кольца', g_gap: 'Разрыв', g_view: 'Вид',
     s_r0: 'Радиус', s_twist: 'Закрутка', s_skip: 'Пропуск', s_dropout: 'Скрыть', s_core: 'Полудиск', s_variation: 'Вариация',
     wS: 'Ш', hS: 'В', linkS: 'Ссылка', undo: 'Отменить', redo: 'Повторить', shortcuts: 'Горячие клавиши',
     swapWH: 'Поменять ширину и высоту местами', swapColors: 'Поменять цвета колец и фона местами',
@@ -77,7 +77,9 @@ const X = {
     saveFail: 'Не удалось сохранить пресет',
     insert: 'Вставить', insertFrame: 'Вставить во фрейм', insertCopy: 'Вставить копию', inserted: 'Паттерн вставлен',
     insertFail: 'Не удалось вставить паттерн', layerFail: 'Не удалось изменить слой', fitFrame: 'По размеру фрейма',
-    inFrame: 'Фрейм', inPattern: 'Правка', inInstance: 'Паттерн в инстансе менять нельзя, можно вставить копию',
+    inFrame: 'Фрейм', inPattern: 'Правка', inInstance: 'Паттерн в инстансе: можно вставить только копию', notYet: 'Паттерн появится на холсте после вставки',
+    toCompact: 'Компактное окно', toFull: 'Полное окно', version: 'Версия', shareWeb: 'Скопировать ссылку на веб-версию',
+    pasteLink: 'Загрузить настройки из ссылки', linkLoaded: 'Настройки загружены из ссылки', notLink: 'В буфере обмена нет ссылки на паттерн',
   },
   en: {
     copyS: 'Copy SVG', p_title: 'Kolesa.kz pattern', g_rings: 'Rings', g_gap: 'Gap', g_view: 'View',
@@ -98,7 +100,9 @@ const X = {
     saveFail: 'Could not save the preset',
     insert: 'Insert', insertFrame: 'Insert into frame', insertCopy: 'Insert a copy', inserted: 'Pattern inserted',
     insertFail: 'Could not insert the pattern', layerFail: 'Could not change the layer', fitFrame: 'Match the frame size',
-    inFrame: 'Frame', inPattern: 'Editing', inInstance: 'A pattern inside an instance can’t be edited, but you can insert a copy',
+    inFrame: 'Frame', inPattern: 'Editing', inInstance: 'Pattern in an instance: you can only insert a copy', notYet: 'The pattern appears on the canvas once inserted',
+    toCompact: 'Compact window', toFull: 'Full window', version: 'Version', shareWeb: 'Copy a link to the web version',
+    pasteLink: 'Load settings from a link', linkLoaded: 'Settings loaded from the link', notLink: 'There is no pattern link on the clipboard',
   },
   kk: {
     copyS: 'SVG көшіру', p_title: 'Kolesa.kz паттерні', g_rings: 'Сақиналар', g_gap: 'Үзік', g_view: 'Көрініс',
@@ -119,7 +123,9 @@ const X = {
     saveFail: 'Пресетті сақтау мүмкін болмады',
     insert: 'Кірістіру', insertFrame: 'Фреймге кірістіру', insertCopy: 'Көшірме кірістіру', inserted: 'Паттерн кірістірілді',
     insertFail: 'Паттернді кірістіру мүмкін болмады', layerFail: 'Қабатты өзгерту мүмкін болмады', fitFrame: 'Фрейм өлшемі бойынша',
-    inFrame: 'Фрейм', inPattern: 'Өңдеу', inInstance: 'Инстанстағы паттерн өзгертілмейді, көшірмесін кірістіруге болады',
+    inFrame: 'Фрейм', inPattern: 'Өңдеу', inInstance: 'Инстанстағы паттерн: тек көшірмесін кірістіруге болады', notYet: 'Паттерн кірістірілген соң кенепте көрінеді',
+    toCompact: 'Ықшам терезе', toFull: 'Толық терезе', version: 'Нұсқа', shareWeb: 'Веб-нұсқаға сілтемені көшіру',
+    pasteLink: 'Баптауларды сілтемеден жүктеу', linkLoaded: 'Баптаулар сілтемеден жүктелді', notLink: 'Алмасу буферінде паттерн сілтемесі жоқ',
   },
 };
 
@@ -132,6 +138,8 @@ const IC = {
   chain: ic('<path d="M8 6.25v3.5"/><path d="M5.5 6.75V5.5a2.5 2.5 0 0 1 5 0v1.25"/><path d="M5.5 9.25v1.25a2.5 2.5 0 0 0 5 0V9.25"/>'),
   drop: ic('<path d="M9.4 6.6l-5.9 5.9-.5 1.5 1.5-.5 5.9-5.9"/><path d="M8.2 4.6l3.2 3.2"/><path d="M9.9 6.1l2.2-2.2a1.45 1.45 0 0 0-2-2L7.9 4.1"/>'),
   fit: ic('<path d="M5 2v12M11 2v12M2 5h12M2 11h12"/>'),
+  less: ic('<path d="M9.5 3v3.5H13M13.5 2.5l-4 4M6.5 13V9.5H3M2.5 13.5l4-4"/>'),
+  more: ic('<path d="M10 2.5h3.5V6M13.5 2.5l-4 4M6 13.5H2.5V10M2.5 13.5l4-4"/>'),
   keys: ic('<rect x="1.75" y="3.75" width="12.5" height="8.5" rx="2"/><path d="M4.5 6.75h.01M7 6.75h.01M9.5 6.75h.01M11.75 6.75h.01M5 9.5h6"/>'),
 };
 
@@ -154,13 +162,14 @@ function toQuery(s) {
   if (s.gradOpacity.some((a) => a !== 100)) p.set('gradA', s.gradOpacity.join(','));
   return p.toString();
 }
+const isHex = (c) => /^#[0-9a-f]{6}$/i.test(c);   // a link comes from anyone, and colours are put into markup
 function fromQuery(q) {
   const p = new URLSearchParams(q);
   const s = structuredClone(DEFAULTS);
   for (const k of NUM_KEYS) if (p.has(k) && !isNaN(+p.get(k))) s[k] = +p.get(k);
   for (const k of BOOL_KEYS) if (p.has(k)) s[k] = p.get(k) === '1';
-  for (const k of STR_KEYS) if (p.has(k)) s[k] = p.get(k);
-  if (p.has('grad')) { const g = p.get('grad').split(','); if (g.length === 3) s.grad = g; }
+  for (const k of STR_KEYS) if (p.has(k) && (!k.endsWith('Color') || isHex(p.get(k)))) s[k] = p.get(k);
+  if (p.has('grad')) { const g = p.get('grad').split(','); if (g.length === 3 && g.every(isHex)) s.grad = g; }
   if (p.has('gradA')) { const g = p.get('gradA').split(',').map(Number); if (g.length === 3 && g.every((v) => v >= 0 && v <= 100)) s.gradOpacity = g; }
   return clampAll(s);
 }
@@ -360,6 +369,7 @@ function buildUI() {
 
   buildPicker();
   if (layer) setupLayer();
+  if (pane) setupPane();
   setupTips();
   setupStage();
   setupGizmo();
@@ -492,16 +502,17 @@ function buildCheats() {
       P('skip'), P('draw'), P('dropout'), P('seed')]],
     ['c_view', [[t('viewMode'), 'V'], P('scale'), [t('h_zoom'), '=+', '=−', '0'], P('rotX'), P('rotY'), P('rotZ'), [t('k_frame'), 'H'], [t('resetCam'), 'shift+H'], [t('h_nudge'), '=← ↑ → ↓']]],
     ['c_color', [[t('h_ringPick'), 'Q'], [t('h_bgPick'), 'B'], [t('bgOn'), 'shift+B'], [t('gradientOn'), 'G'], P('gradAngle'), [t('swapColors'), 'shift+Q'],
-      [t('h_cycleRing'), '=[', '=]'], [t('h_cycleBg'), 'shift+[', 'shift+]'], [t('eyedropper'), 'I']]],
+      [t('h_cycleRing'), '=[', '=]'], [t('h_cycleBg'), 'shift+[', 'shift+]'], ...(pane && !window.EyeDropper ? [] : [[t('eyedropper'), 'I']])]],
     ['c_format', [[t('h_preset'), '=1 … 9'], [t('h_ratio'), '=,', '=.']]],
-    ['c_general', [[t('undo'), 'mod+Z'], [t('redo'), 'shift+mod+Z'], [t('copy'), 'mod+C'], ...(layer ? [[t('insert'), 'mod+Enter']] : []), [t('download'), 'mod+S'], [t('hideUI'), 'mod+.'], [t('theme'), 'D'], [t('shortcuts'), '=?'], [t('h_dbl'), '=' + t('h_dblK')]]],
-    ['c_mouse', [[t('k_orbit') + ' (3D)', '=ЛКМ'], [t('k_move2d'), '=ЛКМ'], [t('k_move'), '=СКМ', `=${alt} + ЛКМ`, `=${t('k_space')} + ЛКМ`], [t('k_zoom'), '=Колесо', '=ПКМ'],
-      [t('k_roll'), `=${mod} + ЛКМ ↔`, `=${mod} + Колесо`], [t('k_rings'), `=${mod} + ЛКМ ↕`]]],
+    ['c_general', [[t('undo'), 'mod+Z'], [t('redo'), 'shift+mod+Z'], [t('copy'), 'mod+C'], ...(layer ? [[t('insert'), 'mod+Enter'], [t('pasteLink'), 'mod+V']] : []), [t('download'), 'mod+S'], ...(compact ? [] : [[t('hideUI'), 'mod+.']]), ...(pane ? [] : [[t('theme'), 'D']]), [t('shortcuts'), '=?'], [t('h_dbl'), '=' + t('h_dblK')]]],
+    ...(compact ? [] : [['c_mouse', [[t('k_orbit') + ' (3D)', '=ЛКМ'], [t('k_move2d'), '=ЛКМ'], [t('k_move'), '=СКМ', `=${alt} + ЛКМ`, `=${t('k_space')} + ЛКМ`], [t('k_zoom'), '=Колесо', '=ПКМ'],
+      [t('k_roll'), `=${mod} + ЛКМ ↔`, `=${mod} + Колесо`], [t('k_rings'), `=${mod} + ЛКМ ↕`]]]]),
   ];
   $('cheatsBox').innerHTML = `<div class="cheatsTop"><h1>${t('shortcuts')}</h1><button class="ibtn" type="button" id="cheatsClose" aria-label="Esc">${ICONS.close}</button></div>` +
     `<p class="cheatsLead">${t('holdHint')}</p><div class="cheatsGrid">` +
     groups.map(([title, rows]) => `<section><h2>${t(title)}</h2><ul>${rows.map(([name, ...keys]) =>
-      `<li><span>${escHtml(name)}</span><span>${keys.map(K).join('')}</span></li>`).join('')}</ul></section>`).join('') + '</div>';
+      `<li><span>${escHtml(name)}</span><span>${keys.map(K).join('')}</span></li>`).join('')}</ul></section>`).join('') + '</div>' +
+    (pane ? `<p class="version">${t('version')} ${pane.version}</p>` : '');
   $('cheatsClose').addEventListener('click', () => toggleCheats(false));
 }
 function toggleCheats(on = $('cheats').hidden) { $('cheats').hidden = !on; }
@@ -562,7 +573,7 @@ function render() {
   cancelAnimationFrame(renderRaf); renderRaf = 0;
   const s = state, act = activeKey();
   if (layer) renderLayer();
-  $('frame').innerHTML = buildSVG(s);
+  if (!compact) $('frame').innerHTML = buildSVG(s);
   for (const [k, d] of Object.entries(dials)) {
     const v = fmtVal(k);
     if (document.activeElement !== d.num) { d.num.value = v; d.num.style.width = v.length + 'ch'; }
@@ -588,7 +599,7 @@ function render() {
   renderHud();
   // Opaque background: paint the frame itself in that colour, so an anti-aliased SVG edge never shows the checkerboard.
   $('frame').style.background = s.bgOn && (s.bgOpacity ?? 100) >= 100 ? s.bgColor : '';
-  if (fitKey !== s.width + 'x' + s.height) fitFrame(); else renderGhost();
+  if (fitKey !== s.width + 'x' + s.height) fitFrame(); else if (!compact) renderGhost();
   clearTimeout(hashTimer);
   hashTimer = setTimeout(() => host.remember(toQuery(state)), 250);
   clearTimeout(histTimer);
@@ -616,10 +627,11 @@ function syncFormat() {
 // The controls are drawn for a 1920 × 1080 screen; on a bigger one (4K) they grow with it. The screen counts, not the window:
 // a half-screen window on 4K stays readable. The edge controls need about 1240 × 700, so a smaller window scales them down.
 // uiK = the edge layer; popK = what floats outside it (HUD, toast, tooltips, shortcuts, name field), never below 1.
+// The Figma window keeps 100 %: Figma scales it with the rest of its interface, and code.js does not let it get too small.
 let uiK = 1, popK = 1;
 function setUiScale() {
   const big = Math.max(1, Math.min(screen.width / 1920, screen.height / 1080));
-  uiK = Math.min(big, innerWidth / 1240, innerHeight / 700);
+  uiK = pane ? 1 : Math.min(big, innerWidth / 1240, innerHeight / 700);
   popK = Math.max(1, uiK);
   $('ui').style.setProperty('--k', uiK);
   document.documentElement.style.setProperty('--pop', popK);
@@ -633,6 +645,7 @@ function safeRect() {
 }
 let ghostGeo = null;
 function fitFrame() {
+  if (compact) return;
   const fr = $('frame'), r = safeRect();
   fitKey = state.width + 'x' + state.height;
   const aw = Math.max(120, r.r - r.l), ah = Math.max(120, r.b - r.t);
@@ -1142,7 +1155,7 @@ function setupKeys() {
       else if (layer && (c === 'Enter' || c === 'NumpadEnter')) { e.preventDefault(); if (!e.repeat) insertPattern(); }
       else if (c === 'KeyY') { e.preventDefault(); redo(); }
       else if (c === 'KeyS') { e.preventDefault(); downloadSVG(); }
-      else if (c === 'Period' || c === 'Backslash') { e.preventDefault(); toggleBare(); }
+      else if (c === 'Period' || c === 'Backslash') { e.preventDefault(); if (!compact) toggleBare(); }
       return;
     }
     if (typing()) return;
@@ -1199,9 +1212,9 @@ function setupKeys() {
       KeyG: () => toggle('gradient', true),
       KeyB: () => (sh ? toggle('bgOn', true) : togglePicker('bg')),
       KeyQ: () => (sh ? swapColors(true) : togglePicker('ring')),
-      KeyI: () => eyedrop(),
+      KeyI: () => { if (!pane || window.EyeDropper) eyedrop(); },   // Figma has none on the desktop
       KeyH: () => { if (sh) resetView(true); else { frameAll(); flash(t('center')); } },
-      KeyD: () => toggleTheme(),
+      KeyD: () => { if (!pane) toggleTheme(); },
       Slash: () => toggleCheats(),
       BracketLeft: () => cycleColor(sh ? 'bg' : 'ring', -1),
       BracketRight: () => cycleColor(sh ? 'bg' : 'ring', 1),
@@ -1294,9 +1307,9 @@ function renderLayer() {
   $('insertBtn').querySelector('span').textContent = $('insertBtn').dataset.tip = label;
   $('fitBtn').hidden = kind !== 'frame';
   $('fitBtn').classList.toggle('is-on', !!fitted); $('fitBtn').setAttribute('aria-pressed', !!fitted);
-  const info = kind === 'pattern' ? `${t('inPattern')} «${name}»` : kind === 'instance' ? t('inInstance') : fitted ? `${t('inFrame')} «${name}»` : '';
+  const info = kind === 'pattern' ? `${t('inPattern')} «${name}»` : kind === 'instance' ? t('inInstance') : fitted ? `${t('inFrame')} «${name}»` : compact && kind === 'none' ? t('notYet') : '';
   $('layerInfo').textContent = $('layerInfo').title = info; $('layerInfo').hidden = !info;
-  $('layerInfo').classList.toggle('wraps', kind === 'instance');
+  $('layerInfo').classList.toggle('wraps', kind === 'instance' || kind === 'none');
 }
 
 const sizeOf = (tg) => ({ width: clamp(Math.round(tg.w), 16, 20000), height: clamp(Math.round(tg.h), 16, 20000) });
@@ -1373,6 +1386,55 @@ function showTarget(next) {
     pushHistory();
   }
   update();
+}
+
+// ---------- the window in Figma (plugin window only) ----------
+// host.pane is the window itself: Figma's theme, whether the keys come here, the size. figma-plugin/window.css has its styles.
+// A window narrower than 700 px is the compact one: two columns without the preview, the result is seen on the canvas.
+const { pane } = host;
+let compact = false;
+function setupPane() {
+  document.querySelector('.brand').remove(); $('themeBtn').remove();   // Figma shows the name and chooses the theme
+  const size = document.createElement('button'), grip = document.createElement('div');
+  size.className = 'ibtn'; size.type = 'button'; size.id = 'sizeBtn';
+  size.addEventListener('click', () => pane.resize({ compact: !compact, done: true }));
+  document.querySelector('.tools').append(size);
+  $('shareBtn').dataset.xTip = 'shareWeb';
+  grip.className = 'grip'; grip.innerHTML = '<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M9 1L1 9M9 5.5L5.5 9"/></svg>';
+  grip.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return;
+    grip.setPointerCapture(e.pointerId);   // the pointer may get ahead of the window
+    const dx = innerWidth - e.clientX, dy = innerHeight - e.clientY;
+    const move = (m) => pane.resize({ width: m.clientX + dx, height: m.clientY + dy });
+    const up = () => { grip.removeEventListener('pointermove', move); pane.resize({ done: true }); };
+    grip.addEventListener('pointermove', move);
+    grip.addEventListener('lostpointercapture', up, { once: true });
+  });
+  document.body.append(grip);
+  const layout = () => {
+    compact = innerWidth < 700;
+    size.innerHTML = compact ? IC.more : IC.less;
+    size.dataset.xTip = compact ? 'toFull' : 'toCompact';
+  };
+  layout();
+  addEventListener('resize', () => {
+    if (compact === innerWidth < 700) return;
+    layout(); closePicker(); applyLang(); fitKey = ''; render();
+  });
+  document.addEventListener('paste', pasteLink);
+  pane.watch({ theme: applyTheme, focus: (here) => document.body.classList.toggle('away', !here) });
+}
+// Ctrl/Cmd + V: a link from either web page brings its settings. Anything else goes into the field that has the focus.
+function pasteLink(e) {
+  const q = /#([^#\s<>"]*\brings=[^#\s<>"]*)/.exec(e.clipboardData.getData('text/plain'))?.[1];
+  if (!q && typing()) return;
+  e.preventDefault();
+  if (!q) { toast(t('notLink')); return; }
+  endMotion();
+  const { width, height } = state;
+  state = fromQuery(q);
+  if (target.kind === 'pattern' || fitted) Object.assign(state, { width, height });   // a layer and a frame keep their size
+  update(); toast(t('linkLoaded'));
 }
 
 // ---------- export ----------
@@ -1465,7 +1527,7 @@ function deleteUserPreset(id) {
 
 // ---------- init ----------
 host.start(() => {
-  applyTheme(store.get('kp.theme', host.theme()));
+  if (!pane) applyTheme(store.get('kp.theme', host.theme()));
   lang = store.get('kp.lang', 'ru');
   if (!LANGS.includes(lang)) lang = 'ru';
   const q = host.openedWith();

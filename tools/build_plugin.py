@@ -1,6 +1,6 @@
 """Build a plugin folder that Figma opens through "Import plugin from manifest".
 Usage: python3 tools/build_plugin.py [--probe] OUT_DIR
-Without a flag: the pattern plugin, i.e. web/perimeter.html with figma-plugin/host.js and the fonts built in.
+Without a flag: the pattern plugin, i.e. web/perimeter.html with figma-plugin/host.js, window.css and the fonts built in.
 --probe: the stage 0 probe, figma-plugin/probe."""
 import argparse, base64, pathlib, re
 root = pathlib.Path(__file__).resolve().parent.parent
@@ -43,7 +43,7 @@ def pattern_window():
     html = put(html, r'^<link rel="preconnect" href="https://fonts\.googleapis\.com">\n', '')
     html = put(html, r'^<link rel="preconnect" href="https://fonts\.gstatic\.com" crossorigin>\n', '')
     html = put(html, r'^<link href="https://fonts\.googleapis\.com/.*" rel="stylesheet">$', '<style>\n' + fonts + '</style>')
-    html = put(html, r'<link rel="stylesheet" href="perimeter\.css[^"]*">', '<style>\n' + read(web / 'perimeter.css') + '</style>')
+    html = put(html, r'<link rel="stylesheet" href="perimeter\.css[^"]*">', '<style>\n' + read(web / 'perimeter.css') + read(plugin / 'window.css') + '</style>')
     js = bundle(web / 'js' / 'perimeter.js', swap=((web / 'js' / 'host.js').resolve(), (plugin / 'host.js').resolve()))
     html = put(html, r'<script type="module" src="js/perimeter\.js[^"]*"></script>', '<script>\n' + js + '\n</script>')
     assert not re.search(r'<(?:link|script|img)\b[^>]*(?:href|src)=', html), 'the window must not load anything'

@@ -38,8 +38,9 @@ exported to `web/js/icons.js`. Theme: light/dark, key D.
 `python3 tools/build_plugin.py OUT_DIR` puts `manifest.json`, `code.js` and a single `ui.html` with built-in fonts into
 `OUT_DIR`. In desktop Figma: Plugins → Development → Import plugin from manifest. It inserts the pattern
 as a layer, into the selected frame if there is one, and edits a selected pattern in place; the parameters are stored in the
-layer. `figma-plugin/code.js` works with the document, the `layer` section of `perimeter.js` with the window. `--probe` builds
-the stage 0 probe (`figma-plugin/probe`) instead.
+layer. `figma-plugin/code.js` works with the document and the window size, the `layer` and `pane` sections of `perimeter.js`
+with the interface, `figma-plugin/window.css` holds the styles only the plugin has. Raise `version` in `figma-plugin/host.js`
+with every published build. `--probe` builds the stage 0 probe (`figma-plugin/probe`) instead.
 
 Fonts in `figma-plugin/fonts`: Golos Text and Geist Mono from Google Fonts, SIL OFL 1.1, licence texts are next to them.
 

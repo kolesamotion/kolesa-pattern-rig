@@ -104,21 +104,41 @@ function watchPage() {
   page.on('nodechange', onNodeChange);
 }
 
-// ---------- settings of the window ----------
+// ---------- the window: its size and settings ----------
+// The full window is never smaller than the interface without overlaps; the compact one has one size, see window.css.
+const MIN = { width: 960, height: 600 }, COMPACT = { width: 440, height: 710 };
+let view = { compact: false, width: 960, height: 640 };
+// What the canvas has room for, so that the corner of a window opened on a smaller screen stays within reach.
+function shown() {
+  const { bounds, zoom } = figma.viewport, w = Math.round(bounds.width * zoom) - 24, h = Math.round(bounds.height * zoom) - 64;
+  if (view.compact) return { width: COMPACT.width, height: Math.min(COMPACT.height, Math.max(400, h)) };
+  return { width: Math.max(MIN.width, Math.min(view.width, w)), height: Math.max(MIN.height, Math.min(view.height, h)) };
+}
+async function resize({ compact, width, height, done }) {
+  if (compact !== undefined) view.compact = compact;
+  if (width) Object.assign(view, { width: Math.max(MIN.width, Math.round(width)), height: Math.max(MIN.height, Math.round(height)) });
+  const size = shown();
+  figma.ui.resize(size.width, size.height);
+  if (done && readable) await figma.clientStorage.setAsync('window', view);
+}
 // Presets are stored as one list. If they could not be read, the window starts empty, and writing would replace
 // the real list with that empty one, so nothing is written until a read has worked.
-let readable = false;
-async function start() {
-  const kept = {};
+let readable = false, kept = {};
+async function open() {
   try {
-    for (const key of await figma.clientStorage.keysAsync()) {
-      if (key.startsWith('kp.')) kept[key] = await figma.clientStorage.getAsync(key);
-    }
-    readable = true;
+    const all = {};
+    for (const key of await figma.clientStorage.keysAsync()) all[key] = await figma.clientStorage.getAsync(key);
+    if (all.window) Object.assign(view, all.window);
+    delete all.window;
+    kept = all; readable = true;
   } catch (e) { console.error('Kolesa pattern: storage is not readable', e); }
+  figma.showUI(__html__, Object.assign(shown(), { themeColors: true }));
+  figma.ui.onmessage = receive;
+}
+function start() {
   const target = describe();
   told = JSON.stringify(target);
-  post('start', { kept: readable ? kept : {}, target });
+  post('start', { kept, target });
   watchPage();
   figma.on('selectionchange', tell);
   figma.on('currentpagechange', () => { watchPage(); tell(); });
@@ -128,13 +148,11 @@ async function store({ key, text }) {
   await figma.clientStorage.setAsync(key, text);
 }
 
-// 1240 × 700 is the smallest window in which perimeter keeps its full size. The smaller window is stage 3.
-figma.showUI(__html__, { width: 1240, height: 700, themeColors: true });
 // One at a time and in order. A message with `ask` gets an answer: ok is false when the work failed. The answer to an update
 // also says what the layer is now: it may have been renamed, resized or deselected while the update was on its way.
-const handlers = { start, store, insert, update };
+const handlers = { start, store, insert, update, resize };
 let queue = Promise.resolve();
-figma.ui.onmessage = (msg) => {
+function receive(msg) {
   queue = queue.then(async () => {
     let ok = false;
     try { ok = (await handlers[msg.type](msg)) !== false; } catch (e) { console.error('Kolesa pattern: ' + msg.type, e); }
@@ -144,4 +162,5 @@ figma.ui.onmessage = (msg) => {
     told = JSON.stringify(target);
     post('answer', { ask: msg.ask, ok, target });
   });
-};
+}
+open();

@@ -216,6 +216,7 @@ body.bare .uiLayer > * { pointer-events: none; }
 .chipSw i { display: block; width: 100%; height: 100%; }
 .chipName { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .chipVal { flex: none; font: 400 11.5px/16px var(--mono); color: var(--fg); font-variant-numeric: tabular-nums; }
+.rows > .chip { flex: none; }   /* a column: here flex: 1 would shrink the height, not the width */
 .chipRow { display: flex; gap: 3px; }
 .ibtn.eye { width: 30px; height: 32px; border-radius: 8px; background: var(--fill); position: relative; }
 .ibtn.eye:hover { background: var(--fill2); }
