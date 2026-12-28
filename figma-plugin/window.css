@@ -15,14 +15,20 @@ body.away :is(.cap, .num, .hudHint) { opacity: .3; }
 .grip:hover { color: var(--fg); }
 .grip svg { display: block; width: 8px; height: 8px; fill: none; stroke: currentColor; stroke-width: 1.25; stroke-linecap: round; }
 
+/* A low window: tighter rows, so the left column does not reach the colours. */
+@media (max-height: 690px) {
+  :root { --row: 28px; }
+  .chip, .ibtn.eye { height: 30px; }
+}
+
 /* The compact window: the same blocks in two columns. There is no preview, so the canvas under them is off.
    Its height is COMPACT in code.js; on a low screen the window is shorter and scrolls. */
 @media (max-width: 700px) {
   :root { --row: 28px; }
   .stage, .grip { display: none; }
-  .uiLayer { display: grid; grid-template: 'top top' 'format format' 'rings view' 'colour view' 'colour draw' 'export export' / var(--col) var(--col); align-content: start; gap: 6px 8px; padding: 12px;
+  .uiLayer { display: grid; grid-template: 'top top' 'rings view' 'rings colour' 'format format' 'export export' / var(--col) var(--col); align-content: start; gap: 6px 8px; padding: 12px;
     overflow: hidden auto; scrollbar-width: none; pointer-events: auto; }
-  .uiLayer > :is(.top, .col, .corner, .strip, .formatBar) { position: static; transform: none; }
+  .uiLayer > :is(.top, .col, .corner, .formatBar) { position: static; transform: none; }
   .isle { -webkit-backdrop-filter: none; backdrop-filter: none; }
 
   .top { grid-area: top; gap: 6px; }
@@ -41,7 +47,6 @@ body.away :is(.cap, .num, .hudHint) { opacity: .3; }
   #viewIsle > .rows { flex: 1; }
   .gizmoWrap { flex: 1; }
   .chip, .ibtn.eye { height: 30px; }
-  .strip { grid-area: draw; grid-template-columns: 1fr; width: auto; }
 
   .cornerR { grid-area: export; width: auto; flex-direction: row; }
   #insertBtn { flex: 1; min-width: 0; height: 34px; }

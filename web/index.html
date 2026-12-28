@@ -12,8 +12,8 @@
 </head>
 <body>
 <!-- Perimeter interface: no side panel. The canvas is the whole window; every parameter sits on the edge it belongs to.
-     top — what we make (presets, format) · left — the pattern itself (ring structure, gap, colour)
-     right — how we look at it and where it goes (view, gizmo, export) · bottom — draw progress (a timeline lives at the bottom). -->
+     top — what we make (presets) · left — the pattern itself (ring structure, gap, how much is drawn, colour)
+     right — how we look at it and where it goes (view, gizmo, export) · bottom — the format (ratio and size). -->
 <main class="stage" id="stage">
   <div class="ghost" id="ghost" aria-hidden="true"></div>
   <div class="frame" id="frame"></div>
@@ -40,16 +40,6 @@
     <button class="ibtn" type="button" id="themeBtn" data-x-tip="theme" data-kbd="D"><i data-icon="sun"></i></button>
   </div>
 </header>
-
-<!-- Format hugs the top edge of the canvas, like a dimension line. -->
-<div class="isle formatBar ui" id="formatBar">
-  <div class="ratios" id="ratios" role="group" data-x-aria="ratio"></div>
-  <span class="ratioText" id="ratioText"></span>
-  <span class="vsep"></span>
-  <label class="dim"><span class="dimL" id="wL" data-x="wS"></span><input class="dimIn" type="number" id="width" min="16" max="20000" data-x-aria="width"></label>
-  <button class="ibtn sm" type="button" id="swapWH" data-x-tip="swapWH"><i data-icon="swap"></i></button>
-  <label class="dim"><span class="dimL" id="hL" data-x="hS"></span><input class="dimIn" type="number" id="height" min="16" max="20000" data-x-aria="height"></label>
-</div>
 
 <!-- Left: the pattern itself. The arcs grow from 9 o'clock, i.e. from this side. -->
 <aside class="col colL ui" id="colL">
@@ -108,8 +98,15 @@
   </div>
 </section>
 
-<!-- Bottom: how much of the pattern is drawn. -->
-<div class="isle strip ui" id="drawStrip"></div>
+<!-- Bottom: the format, like a dimension line under the canvas. -->
+<div class="isle formatBar ui" id="formatBar">
+  <div class="ratios" id="ratios" role="group" data-x-aria="ratio"></div>
+  <span class="ratioText" id="ratioText"></span>
+  <span class="vsep"></span>
+  <label class="dim"><span class="dimL" id="wL" data-x="wS"></span><input class="dimIn" type="number" id="width" min="16" max="20000" data-x-aria="width"></label>
+  <button class="ibtn sm" type="button" id="swapWH" data-x-tip="swapWH"><i data-icon="swap"></i></button>
+  <label class="dim"><span class="dimL" id="hL" data-x="hS"></span><input class="dimIn" type="number" id="height" min="16" max="20000" data-x-aria="height"></label>
+</div>
 
 <div class="picker isle" id="picker" hidden></div>
 </div>

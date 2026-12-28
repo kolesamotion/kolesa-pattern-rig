@@ -256,7 +256,7 @@ function buildUI() {
   document.querySelectorAll('i[data-icon]').forEach((i) => { i.outerHTML = ICONS[i.dataset.icon] || IC[i.dataset.icon] || ''; });
   document.querySelectorAll('kbd[data-k]').forEach((k) => { k.textContent = fmtKeys(k.dataset.k); });
 
-  // left: ring structure, gap
+  // left: ring structure, gap, how much is drawn
   const rb = $('ringDials');
   makeDial(rb, 'rings', 'rings');
   makeDial(rb, 'r0', 's_r0');
@@ -270,18 +270,16 @@ function buildUI() {
   const gb = $('gapDials');
   makeDial(gb, 'gap', 'gap');
   makeDial(gb, 'twist', 's_twist');
+  makeDial(gb, 'skip', 's_skip');
+  makeDial(gb, 'draw', 'draw');
   makeToggle(gb, 'swVariation', 's_variation', 'shift+U', 'variation');
   // right: view
   makeDial($('scaleDial'), 'scale', 'scale');
   makeDial($('rotDials'), 'rotX', 'rotX', 'axX');
   makeDial($('rotDials'), 'rotY', 'rotY', 'axY');
   makeDial($('rotDials'), 'rotZ', 'rotZ', 'axZ');
-  // bottom: draw
-  const ds = $('drawStrip');
-  makeDial(ds, 'skip', 's_skip');
-  makeDial(ds, 'draw', 'draw');
 
-  // top: tools, presets, format
+  // top: tools, presets; bottom: format
   $('themeBtn').addEventListener('click', toggleTheme);
   $('undoBtn').addEventListener('click', undo);
   $('redoBtn').addEventListener('click', redo);
@@ -378,7 +376,7 @@ function buildUI() {
   setupKeys();
   $('cheats').addEventListener('pointerdown', (e) => { if (e.target === $('cheats')) toggleCheats(false); });
   const ro = new ResizeObserver(() => fitFrame());
-  for (const id of ['formatBar', 'colL', 'colR', 'drawStrip']) ro.observe($(id));
+  for (const id of ['top', 'colL', 'colR', 'formatBar']) ro.observe($(id));
   addEventListener('resize', () => { setUiScale(); fitFrame(); if (pk.open) placePicker(); });
 }
 
@@ -644,8 +642,8 @@ function setUiScale() {
 function safeRect() {
   const vw = innerWidth, vh = innerHeight;
   if (document.body.classList.contains('bare')) return { l: 24, t: 24, r: vw - 24, b: vh - 24 };
-  const L = $('colL').getBoundingClientRect(), R = $('colR').getBoundingClientRect(), F = $('formatBar').getBoundingClientRect(), S = $('drawStrip').getBoundingClientRect();
-  return { l: L.right + 24 * uiK, r: R.left - 24 * uiK, t: F.bottom + 18 * uiK, b: S.top - 18 * uiK };
+  const L = $('colL').getBoundingClientRect(), R = $('colR').getBoundingClientRect(), T = $('top').getBoundingClientRect(), F = $('formatBar').getBoundingClientRect();
+  return { l: L.right + 24 * uiK, r: R.left - 24 * uiK, t: T.bottom + 18 * uiK, b: F.top - 18 * uiK };
 }
 let ghostGeo = null;
 function fitFrame() {
@@ -1255,7 +1253,7 @@ function renderHud() {
     hud.style.top = clamp(mouse.y + 22, 8, innerHeight - 34 * popK - 8) + 'px'; hud.style.bottom = '';
   } else {
     const bare = document.body.classList.contains('bare');
-    hud.style.left = ''; hud.style.top = ''; hud.style.bottom = (bare ? 24 : innerHeight - $('drawStrip').getBoundingClientRect().top + 10) + 'px';
+    hud.style.left = ''; hud.style.top = ''; hud.style.bottom = (bare ? 24 : innerHeight - $('formatBar').getBoundingClientRect().top + 10) + 'px';
   }
 }
 
