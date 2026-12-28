@@ -1021,10 +1021,12 @@ function setupGizmo() {
   });
 }
 
-// H: keep the angle, bring the pattern back into the frame (2D: centre it).
+// H: keep the angle, bring the pattern back into the frame. The 2D position also places the pattern in 3D,
+// so it is centred in both modes.
 function frameAll() {
-  if (!state.threeD) { state.cx = 0.5; state.cy = 0.5; update(); return; }
-  state.panX = 0; state.panY = 0; state.camDist = DEFAULTS.camDist; update();
+  state.cx = 0.5; state.cy = 0.5;
+  if (state.threeD) { state.panX = 0; state.panY = 0; state.camDist = DEFAULTS.camDist; }
+  update();
 }
 // Shift + H: the whole view back to its start (3D: centre, X -30 / Y 30 / Z 0; 2D: centre, no turn).
 function resetView(say) {
